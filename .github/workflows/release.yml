@@ -1,0 +1,63 @@
+name: Windows build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify dependencies, test and compile
+        shell: pwsh
+        run: ./build.ps1
+      - name: Package Windows x64
+        shell: pwsh
+        run: |
+          $version = (Get-Item dist/NetScope-Setup.exe).VersionInfo.FileVersion
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+            throw "Tag must match v$version"
+          }
+          Copy-Item vendor/WinDivert-source-2.2.2.zip dist
+          Copy-Item vendor/LICENSE dist/WinDivert-LICENSE.txt
+          Copy-Item LICENSE,NOTICE.txt dist
+          Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: windows-dist
+          path: dist/
+          if-no-files-found: error
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name != 'pull_request'
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-dist
+          path: dist
+      - name: Publish tagged builds
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem dist -File).FullName
+          gh release create $env:GITHUB_REF_NAME @files --verify-tag --title "NetScope $env:GITHUB_REF_NAME" --notes-file docs/release.md

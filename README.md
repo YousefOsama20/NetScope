@@ -1,53 +1,53 @@
 # NetScope
 
-الإصدار 1.7 يدعم العربية والإنجليزية. افتح NetScope من قائمة Start، واختار اللغة من أسفل الشريط الجانبي. البرنامج يحفظ اللغة لحسابك ويثبت شريط التنقل على اليسار ومواقع الأزرار والأعمدة في اللغتين.
+**Windows data usage by app and network, with configurable alerts and limits.**
+Windows 10/11 x64 · .NET Framework 4.8 · English and العربية
 
-زر «الوضع الداكن» فوق تنبيهات البرامج يغيّر ألوان الواجهة ويحفظ اختيارك لحسابك. من قائمة الفترة، علامة الصح تشير إلى الفترة المعروضة.
+[**Download installer**](https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope-Setup.exe) · [Run without installing](https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope.exe) · [Releases and checksums](https://github.com/YousefOsama20/NetScope/releases) · [الدليل بالعربية](docs/README.ar.md)
 
-## استهلاك الإنترنت
+![NetScope dashboard with sample apps and quota badges](docs/dashboard.png)
 
-- من قائمة الفترة اختار «آخر عدد من الأيام» واكتب العدد واضغط «تطبيق» أو Enter. اليوم محسوب حتى الآن، وكل يوم سابق يبدأ من منتصف الليل بالتوقيت المحلي. تتقدّم الفترة عند التحديث في يوم جديد. البيانات حسب السجل المتاح في ويندوز. لا يغيّر هذا الخيار الحدود أو مواعيد التنبيهات.
+## Choose a download
 
-- اضغط على اسم البرنامج لعرض مساره واستهلاكه على كل شبكة خلال الفترة المعروضة وتقدّمه نحو حدود التنبيه المفعّلة. يعرض الشريط الجانبي إعدادات التنبيه لكل فترة. اضغط عليها للتعديل.
-- يعرض المؤشران الدائريان نسبة التحميل والرفع من الإجمالي. للبحث اضغط Ctrl+F، ولمسح البحث Esc، ولتحديث سجل ويندوز F5.
+| File | Use it for |
+| --- | --- |
+| **NetScope.exe** | View Windows usage history and receive alerts. No setup required. |
+| **NetScope-Setup.exe** | Install the dashboard, Start shortcut and NetScopeMeter service for blocking and speed limits. Requires administrator approval. |
 
-- يعرض البرنامج آخر 30 يوم من سجل ويندوز عند الفتح. اختار الشبكة والفترة، أو اضغط «تحديث» لقراءة السجل مرة تانية. وقت آخر قراءة هو وقت سؤال ويندوز، وظهور الاستهلاك الجديد ممكن يتأخر.
-- اضغط عنوان البرنامج أو التحميل أو الرفع أو الإجمالي للترتيب. الضغط مرة تانية يعكس الترتيب. البحث والفرز وتغيير اللغة يتمّوا محليًا على البيانات المعروضة.
-- اضغط «تخطّت الحد» بجوار البحث لتصفية البرامج التي بلغت حدًا أو أكثر. الرقم بجوار الفلتر هو عدد البرامج المتجاوزة في القائمة. النسبة والشريط تحت الإجمالي يوضحان حصة كل برنامج من إجمالي الاستخدام للشبكة والفترة المعروضتين.
-- من «الشبكات» اختار «البرامج» لعرض تفاصيل شبكة معينة، أو «حصة» للتنبيه عند 80% و100% من استهلاك هذا الجهاز عليها.
-- الأرقام من GetAttributedNetworkUsageAsync وGetNetworkUsageAsync. بند «غير منسوب» يشمل الفرق بين إجمالي الشبكة والتفاصيل المتاحة للتطبيقات. مدى السجل وتوقيت تحديثه حسب البيانات التي يحتفظ بها ويندوز. بعض أسماء البرامج القديمة أو مكونات النظام لا تتوفر لها مسارات قابلة للاستخدام، ويمكنك تحديد الملف التنفيذي بنفسك من «حد جديد».
+The NetScope executables are unsigned. Compare the SHA-256 hash of your download with `SHA256SUMS.txt` from the same release. To upgrade, exit the dashboard from its tray menu before running the new installer. Uninstall from Windows Apps & features. Saved preferences and rule data remain on the PC.
 
-## تنبيه لكل برنامج
+## Find out where your data went
 
-من زر الجرس «تنبيه البرامج» اختار عدد الجيجابايت لكل فترة وفعّل الفترات المطلوبة. الحد اليومي بالبرتقالي والأسبوعي بالبنفسجي والشهري بالأحمر. تقدر تفعّل الثلاثة معًا وتختار يوم بداية الأسبوع. الافتراضي السبت. القيم المقترحة للفترات الجديدة غير مفعّلة. حد الإصدار السابق ينتقل بقيمته وحالته.
+1. Pick one network or all networks. Choose **Last N days** and enter a whole number including today, or select an exact date range.
+2. Click a column header to sort. Click an app name to see its path, network breakdown and alert progress. **Ctrl+F** searches, **Esc** clears the search and **F5** refreshes.
+3. Open **App alerts** to set independent daily, weekly and monthly thresholds across networks. Choose the first day of the week. **Over limit** filters the list.
+4. Use **New limit** for per-app rules on one or all networks. Set separate download and upload rates, block access or apply an action when a quota is reached.
 
-يحسب كل تنبيه التحميل والرفع لكل برنامج على كل الشبكات منذ بداية فترته، حتى لو عرضت فترة مختلفة في الجدول. عند بلوغ أكثر من حد، تظهر شارات الفترات تحت اسم البرنامج، ويأخذ الصف لون أطول فترة تجاوزها. مرّر المؤشر على الشارة لقراءة الاستهلاك وقيمة الحد. تظهر إشعارات الفترات المتزامنة بالتتابع. لو فعّلت التنبيه بعد تجاوز الحد، سيظهر إشعار عند أول قراءة.
+![Daily, weekly and monthly settings with example values](docs/alerts.png)
 
-يحتفظ NetScope باختيارك وبمعرّفات التطبيقات التي أخطرَك بها داخل حسابك في ويندوز، لتجنّب تكرار الإشعار في نفس الفترة. تغيير قيمة التنبيه أو نوع الفترة يبدأ دورة تنبيه جديدة. لتلقّي تنبيهات ويندوز أثناء العمل، اترك الواجهة مفتوحة أو بجوار الساعة. التحقق كل 15 دقيقة وعند التحديث اليدوي.
+## What the numbers mean
 
-## التحكم
+NetScope reads Windows network history. Windows can delay updates, retain limited history or omit attribution. **Unattributed** covers usage without an identified app. A quota uses downloads plus uploads in decimal GB (1,000,000,000 bytes). The dashboard also shows the total in GiB.
 
-- حد السرعة لكل برنامج يشمل كل نسخه المفتوحة. اختار شبكة واحدة أو كل الشبكات. يمكن تحديد التحميل والرفع منفصلين، أو حظر اتصال البرنامج بالإنترنت. التحكم ينطبق على اتصالات TCP وUDP بالإنترنت التي أمكن تحديد برنامجها. عند اجتماع أكثر من قاعدة يسري الحد الأشد.
-- الحصة اليومية أو الأسبوعية أو الشهرية تشمل الرفع والتحميل من بداية الفترة بالتوقيت المحلي، بما فيها البيانات السابقة لإنشاء القاعدة. كل 1 GB يساوي مليار بايت. يمكنك إضافة قاعدة مستقلة لكل فترة لنفس البرنامج والشبكة من «حد جديد»، وتعديلها من صفحة «الحدود».
-- في الوضع العادي، الخدمة تنتظر أوامر الحدود. لا يوجد قياس للحزم أو مؤقّت لتحديث الواجهة كل ثانية. يبدأ WinDivert عند الحاجة لتطبيق سرعة أو حظر على شبكة متصلة، ويتوقف بعد تعطيل آخر حد يحتاجه.
-- عند وجود حصة بقرار حظر أو إبطاء، تراجع الخدمة سجل ويندوز كل خمس دقائق قبل بلوغها، وكل دقيقة أثناء التحكم. قد يتجاوز الاستهلاك الحصة قبل تحديث ويندوز للسجل. تتحقق الواجهة من الحصص المفعلة كل 15 دقيقة للتنبيه، وعند التحديث اليدوي.
-- إغلاق النافذة يترك أيقونة بجوار الساعة للتنبيهات. بعد إعادة تشغيل ويندوز افتح الواجهة من Start لاستقبال التنبيهات. تظل قواعد التحكم محفوظة في SQLite، وتعمل خدمة NetScopeMeter مع بدء ويندوز. بيانات الإصدار السابق تبقى في قاعدة البيانات ولا تُجمع مع أرقام ويندوز.
+Leave the dashboard open or in the tray to receive alerts. With alerts or quotas enabled, it checks usage every 15 minutes. Reopen the dashboard after restarting Windows. The installed service starts automatically. It checks actionable quotas every five minutes before enforcement and every minute during enforcement. Usage can exceed a threshold before Windows records it. Speed and blocking rules apply to attributable TCP/UDP internet traffic. WinDivert starts only when traffic enforcement is needed.
 
-## البناء والتثبيت
+## Privacy and updates
 
-على Windows 10 أو 11 بنواة x64 و.NET Framework 4.8، شغّل من PowerShell داخل مجلد المشروع
+Usage history stays on the device. Preferences and alert identifiers use the current Windows user registry. Service rules use local SQLite. The dashboard checks GitHub for a stable release at startup and every 24 hours while running, skipping recently successful checks. GitHub receives your IP address and NetScope version. The request contains no usage records, app names or network names. Right-click the tray icon to disable automatic checks or check manually. Opening the release page and installing an update are your choice.
 
-    .\build.ps1 -TestOnly
-    .\build.ps1
+## Build and release
 
-المثبّت الناتج في dist\NetScope-Setup.exe. يستخدم البناء مترجم C# وملفات WinMetadata الخاصة بالنظام والمكونات الموجودة في vendor. يحتاج المثبّت موافقة صلاحيات المدير لنسخ البرنامج إلى Program Files\NetScope وتسجيل الخدمة واختصار Start. للإزالة، أغلق الواجهة من أيقونة شريط المهام ثم استخدم Apps & features في ويندوز. تظل إعدادات الحدود محفوظة بعد الإزالة.
+From a clean checkout on Windows x64 with .NET Framework 4.8, run the following in PowerShell.
 
-## المكوّن الخارجي
+```powershell
+.\build.ps1 -TestOnly
+.\build.ps1
+```
 
-[WinDivert 2.2.2-A](https://github.com/basil00/WinDivert/releases/tag/v2.2.2) من مشروع basil00. ملفات x64 الأصلية مضمنة في vendor مع نص الترخيص LGPLv3 في vendor/LICENSE. ملف التثبيت يحتوي على المكتبة والتعريف والترخيص. [الكود المصدري للإصدار](https://github.com/basil00/WinDivert/tree/v2.2.2).
+Outputs are in `dist`. Use `-SetupOnly` if the standalone executable is running. The build uses the local Framework compiler, Windows metadata and hash-checked dependencies in `vendor`.
 
-SHA-256 للأرشيف الرسمي المستخدم
+GitHub Actions tests pushes to main and pull requests. For a release, change `Updates.Current` in `src/Updates.cs`, update `docs/release.md`, commit and push a matching tag such as `v1.8.0`. The tagged workflow builds both executables, verifies the version, generates checksums and publishes a GitHub release. Fork maintainers should also change the update URLs to their own repository before distribution.
 
-    63CB41763BB4B20F600B6DE04E991A9C2BE73279E317D4D82F237B150C5F3F15
-#   N e t S c o p e  
- 
+## Licenses
+
+NetScope is [MIT licensed](LICENSE). WinDivert is distributed separately under [LGPLv3](vendor/LICENSE). See [third-party notices](NOTICE.txt) and the [corresponding WinDivert source archive](vendor/WinDivert-source-2.2.2.zip). The screenshots use synthetic examples.
