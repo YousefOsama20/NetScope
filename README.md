@@ -29,7 +29,13 @@ The NetScope executables are unsigned. Compare the SHA-256 hash of your download
 
 NetScope reads Windows network history. Windows can delay updates, retain limited history or omit attribution. **Unattributed** covers usage without an identified app. A quota uses downloads plus uploads in decimal GB (1,000,000,000 bytes). The dashboard also shows the total in GiB.
 
-Leave the dashboard open or in the tray to receive alerts. With alerts or quotas enabled, it checks usage every 15 minutes. Reopen the dashboard after restarting Windows. The installed service starts automatically. It checks actionable quotas every five minutes before enforcement and every minute during enforcement. Usage can exceed a threshold before Windows records it. Speed and blocking rules apply to attributable TCP/UDP internet traffic. WinDivert starts only when traffic enforcement is needed.
+Leave the dashboard open or in the tray to receive alerts. With alerts or quotas enabled, it checks usage every 15 minutes. Reopen the dashboard after restarting Windows. The installed service starts automatically. It checks actionable quotas every one to five minutes. Usage can exceed a threshold before Windows records it.
+
+### Blocking an app
+
+Install **NetScope-Setup.exe** to update the service along with the dashboard. Choose the actual executable, pick a network or **All networks**, then enable **Block internet access for this app**. In **Limits**, **Internet blocked** confirms the service applied the filters at the last refresh. **Waiting for network** means the selected profile is offline. Press **F5** after changing networks. If a block is unconfirmed, check the service status, app path and installed version.
+
+Windows Filtering Platform enforces outbound blocks on the selected local executable and, when specified, the active network adapter. Filters cover public IPv4, global unicast IPv6 and the well-known NAT64 prefix. Local services, private addresses and separate proxy processes can remain reachable. A network change takes effect after profile detection. Disabling or removing a block releases its temporary filters. Test with a fresh request, as cached pages and buffered video can still appear. Speed limits continue to use WinDivert for attributable TCP/UDP traffic. A block alone requires no packet capture.
 
 ## Privacy and updates
 

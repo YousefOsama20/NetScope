@@ -1,6 +1,6 @@
-**1.8.1** fixes GitHub update checks on Windows systems with legacy .NET connection defaults. If you are using 1.8.0, download this update manually.
+**1.8.2 fixes app blocking, including Chrome.** Run **NetScope-Setup.exe** to update the Windows service. The Limits page shows whether the service applied the block. Network-specific blocks follow the selected profile and no longer need packet capture. Speed limits still use WinDivert.
 
-الإصدار 1.8.1 يصلح الاتصال بخدمة التحديثات. لو عندك 1.8.0، حمّل النسخة الجديدة يدويًا.
+**الإصدار 1.8.2 يصلح حظر الإنترنت للبرامج، بما فيها Chrome.** شغّل **NetScope-Setup.exe** لتحديث خدمة ويندوز. تعرض صفحة الحدود حالة تطبيق الحظر فعليًا. اختيار شبكة واحدة يقيّد الحظر بها، والحظر وحده لا يحتاج إلى التقاط الحزم.
 
 **Windows 10/11 x64 · English and Arabic**
 

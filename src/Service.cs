@@ -16,6 +16,7 @@ namespace NetScope
     sealed class Meter : IDisposable
     {
         readonly Ledger ledger;
+        readonly BlockSet blocks=new BlockSet();
         readonly object gate=new object();
         readonly Timer timer;
         volatile LimitPlan plan;
@@ -34,6 +35,22 @@ namespace NetScope
         void Reconnect(object sender,EventArgs args)
         {
             lock(gate) if(!closed && watching) timer.Change(500,Timeout.Infinite);
+        }
+        void NetworkStatusChanged(object sender) { Reconnect(sender,EventArgs.Empty); }
+        void Watch(bool enable)
+        {
+            if(watching==enable) return;
+            if(enable)
+            {
+                NetworkChange.NetworkAddressChanged+=Reconnect;
+                Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged+=NetworkStatusChanged;
+            }
+            else
+            {
+                NetworkChange.NetworkAddressChanged-=Reconnect;
+                Windows.Networking.Connectivity.NetworkInformation.NetworkStatusChanged-=NetworkStatusChanged;
+            }
+            watching=enable;
         }
         void Refresh(object state)
         {
@@ -56,27 +73,33 @@ namespace NetScope
         {
             timer.Change(Timeout.Infinite,Timeout.Infinite);
             problem=null;
+            bool synced=false;
             try
             {
                 var rules=ledger.Rules().Where(r=>r.Enforces).ToList();
                 if(rules.Count==0)
                 {
-                    if(watching) NetworkChange.NetworkAddressChanged-=Reconnect;
-                    watching=false;
+                    blocks.Dispose();
+                    Watch(false);
                     Release();
                     return;
                 }
-                if(!watching) NetworkChange.NetworkAddressChanged+=Reconnect;
-                watching=true;
+                Watch(true);
                 var windows=new WindowsUsage();
                 var profiles=windows.Links;
                 windows.SetQuotas(rules);
-                problem=windows.Warning;
-                var next=new LimitPlan(rules,profiles);
+                problem=blocks.Sync(rules,profiles) ?? windows.Warning;
+                synced=true;
+                // Block-only rules do not start packet capture or rely on socket attribution.
+                var speeds=rules.Where(r=>!r.Block && !(r.Action=="block" && r.Reached) &&
+                    (r.DownKbps>0 || r.UpKbps>0 || (r.Action=="slow" && r.Reached)));
+                var next=new LimitPlan(speeds,profiles);
                 if(!next.Active)
                 {
                     Release();
-                    if(rules.Any(r=>r.Quota>0)) timer.Change(TimeSpan.FromMinutes(5),Timeout.InfiniteTimeSpan);
+                    if(problem!=null || rules.Any(r=>r.Network!="") || blocks.Active)
+                        timer.Change(TimeSpan.FromMinutes(1),Timeout.InfiniteTimeSpan);
+                    else if(rules.Any(r=>r.Quota>0)) timer.Change(TimeSpan.FromMinutes(5),Timeout.InfiniteTimeSpan);
                     return;
                 }
                 if(packets==null || packets.Error!=null || flows.Error!=null || sockets.Error!=null)
@@ -98,6 +121,7 @@ namespace NetScope
             }
             catch(Exception ex)
             {
+                if(!synced) blocks.Dispose();
                 Release();
                 problem=ex.Message;
                 timer.Change(TimeSpan.FromMinutes(1),Timeout.InfiniteTimeSpan);
@@ -114,7 +138,7 @@ namespace NetScope
                 }
                 string error=problem;
                 if(packets!=null) error=error ?? packets.Error ?? flows.Error ?? sockets.Error;
-                return new Snapshot { Running=true,Active=packets!=null && packets.Error==null,
+                return new Snapshot { Running=true,Active=blocks.Active || (packets!=null && packets.Error==null), BlockedIds=blocks.Ids,
                     Status=error,Rules=ledger.Rules() };
             }
         }
@@ -123,7 +147,8 @@ namespace NetScope
             lock(gate)
             {
                 closed=true;
-                if(watching) NetworkChange.NetworkAddressChanged-=Reconnect;
+                blocks.Dispose();
+                Watch(false);
                 timer.Dispose();
                 Release();
                 ledger.Dispose();

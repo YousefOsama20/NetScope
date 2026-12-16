@@ -632,7 +632,15 @@ namespace NetScope
         Row RuleRow(Rule rule)
         {
             var parts=new List<string>();
-            if (rule.Block) parts.Add(Locale.T("حظر الاتصال", "Internet blocked"));
+            bool needsBlock=rule.Block || (rule.Reached && rule.Action=="block");
+            if (needsBlock)
+            {
+                bool online=rule.Network=="" || latest.Networks.Any(n=>n.Id==rule.Network && n.Online);
+                parts.Add(!rule.Enabled ? Locale.T("الحظر متوقف","Block disabled") :
+                    latest.BlockedIds.Contains(rule.Id) ? Locale.T("حظر الإنترنت نشط","Internet blocked") :
+                    !online ? Locale.T("بانتظار اتصال الشبكة","Waiting for network") :
+                    Locale.T("الحظر غير مؤكد","Block not confirmed"));
+            }
             else
             {
                 if (rule.DownKbps>0) parts.Add("↓ ‎"+Speed(rule.DownKbps));

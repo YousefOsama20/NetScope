@@ -7,7 +7,7 @@ $flags = @('/nologo', '/optimize+', '/platform:x64', '/codepage:65001', '/r:Syst
 $metadata = Join-Path $env:WINDIR 'System32\WinMetadata'
 $flags += @("/lib:$metadata", '/r:Windows.Foundation.winmd', '/r:Windows.Networking.winmd', '/r:System.Runtime.dll',
     '/r:System.Runtime.WindowsRuntime.dll', '/r:System.Runtime.InteropServices.WindowsRuntime.dll')
-$common = @('src\Updates.cs','src\AppAlerts.cs','src\WindowsUsage.cs','src\Models.cs','src\Networks.cs','src\Capture.cs','src\Storage.cs','src\Ledger.cs')
+$common = @('src\InternetBlock.cs','src\Updates.cs','src\AppAlerts.cs','src\WindowsUsage.cs','src\Models.cs','src\Networks.cs','src\Capture.cs','src\Storage.cs','src\Ledger.cs')
 $expected = @{
     'WinDivert-source-2.2.2.zip' = '65EC79C9E6AFA99F648A3F4D1F6DB794640B40D0B65BD438770EA503EE14ECB7'
     'WinDivert.dll' = 'C1E060EE19444A259B2162F8AF0F3FE8C4428A1C6F694DCE20DE194AC8D7D9A2'

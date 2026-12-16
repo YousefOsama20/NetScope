@@ -69,6 +69,7 @@ namespace NetScope
         public DateTime AlertDate;
         public string Error, Status;
         public bool Running, Active;
+        public List<string> BlockedIds=new List<string>();
     }
 
     static class Json

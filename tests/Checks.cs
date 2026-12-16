@@ -68,6 +68,24 @@ class Checks
         Check(pacer.Schedule(rules,app,"hotspot",true,1000,now)==now && pacer.Schedule(rules,"other","wifi",true,1000,now)==now,"app and network isolation");
         var wifi=new Link {Id="wifi",Name="شبكة البيت",Type="Wi-Fi",Online=true,Index=4};
         var hotspot=new Link {Id="hotspot",Name="Phone",Type="Wi-Fi",Online=true,Index=9};
+        Check(InternetBlock.LayoutValid(),"x64 Windows filter layout");
+        var testBlock=rule.Copy();
+        testBlock.Block=true;
+        Check(BlockSet.InterfaceFor(testBlock,new[]{wifi})==4 && BlockSet.InterfaceFor(testBlock,new[]{hotspot})<0,
+            "block only on the selected profile");
+        var otherProfile=hotspot.Copy();
+        otherProfile.Index=wifi.Index;
+        Check(BlockSet.InterfaceFor(testBlock,new[]{otherProfile})<0,"different Wi-Fi on the same adapter");
+        testBlock.Network="";
+        Check(BlockSet.InterfaceFor(testBlock,new[]{wifi})==0,"global block has no interface condition");
+        testBlock.Enabled=false;
+        Check(BlockSet.InterfaceFor(testBlock,new[]{wifi})<0,"disabled block removed");
+        testBlock.Enabled=true;
+        testBlock.Block=false;
+        testBlock.Action="block";
+        Check(BlockSet.InterfaceFor(testBlock,new[]{wifi})<0,"unreached quota leaves internet open");
+        testBlock.Used=testBlock.Quota;
+        Check(BlockSet.InterfaceFor(testBlock,new[]{wifi})==0,"quota activates block");
         using(var ledger=new Ledger(path))
         {
             ledger.Change(Json.Decode<Request>(Json.Encode(new Request { Operation="save",Save=rule })));

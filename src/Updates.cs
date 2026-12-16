@@ -12,7 +12,7 @@ namespace NetScope
 {
     static class Updates
     {
-        public const string Current="1.8.1";
+        public const string Current="1.8.2";
         public const string Page="https://github.com/YousefOsama20/NetScope/releases/latest";
         const string Endpoint="https://api.github.com/repos/YousefOsama20/NetScope/releases/latest";
         const string Key=@"HKEY_CURRENT_USER\Software\NetScope";
