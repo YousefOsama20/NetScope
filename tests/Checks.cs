@@ -50,6 +50,9 @@ class Checks
     }
     static void Main()
     {
+        string freshKey=@"HKEY_CURRENT_USER\Software\NetScopeTest-"+Guid.NewGuid().ToString("N");
+        Check(Updates.ReadAutomatic(freshKey) && Updates.ReadLastCheck(freshKey)==0L,
+            "first launch defaults before the user settings key exists");
         CheckAppHistory();
         Check(Updates.Parse("{\"tag_name\":\"v99.0.0\"}")=="v99.0.0" &&
             Updates.Parse("{\"tag_name\":\"v1.0.0\"}")=="","newer stable versions only");

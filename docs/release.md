@@ -1,14 +1,14 @@
-## Compare app usage over any date range
+## First launch on a new Windows account
 
-- Select **View range** next to the date picker to compare each app’s displayed total with all enabled alert thresholds. **Calendar limits** restores the daily, weekly and monthly view. Switching views preserves alert and blocking schedules.
-- Progress badges show each percentage. A row turns yellow, purple or red only after exceeding a daily, weekly or monthly limit. The longest exceeded period takes priority.
-- NetScope now combines historical Windows volume IDs when the full executable path matches a single installation on a fixed drive. Overlapping calendar periods reuse the same current usage data.
+Fixes the “Object reference not set to an instance of an object” error that could prevent NetScope from opening before its settings existed. Both the installer and the standalone app now handle missing update preferences. Existing update preferences are preserved.
 
-## مقارنة استهلاك البرامج خلال أي فترة
+If you saw this error after setup, run **NetScope-Setup.exe** from this release over the existing installation. You do not need to uninstall or edit the registry.
 
-- اختر **فترة العرض** بجوار قائمة الأيام لمقارنة إجمالي كل برنامج في الفترة والشبكة المختارتين بكل حدود التنبيه المفعّلة. اختر **حدود التقويم** للعودة إلى حساب اليوم والأسبوع والشهر. تظل مواعيد التنبيهات والحظر كما هي.
-- تظهر النسب تحت اسم البرنامج. يتلوّن الصف عند تجاوز الحد فقط، بالأصفر لليومي والبنفسجي للأسبوعي والأحمر للشهري. الأولوية لأطول فترة تم تجاوز حدها.
-- يجمع البرنامج سجلات ويندوز القديمة عند تطابق مسار الملف التنفيذي مع تثبيت واحد على قرص ثابت. تستخدم الفترات المتداخلة نفس قراءة الاستهلاك الحالي.
+## إصلاح أول تشغيل على حساب ويندوز جديد
+
+أصلحنا خطأ كان يمنع فتح الواجهة عندما لا تكون إعدادات التحديث قد أُنشئت بعد. يشمل الإصلاح النسخة المثبّتة ونسخة التشغيل المباشر ويحافظ على إعدادات التحديث السابقة.
+
+إذا ظهرت لك الرسالة بعد التثبيت، شغّل **NetScope-Setup.exe** من هذا الإصدار فوق النسخة الحالية. لا تحتاج إلى إزالة البرنامج أو تعديل سجل ويندوز.
 
 **Windows 10/11 x64 · English and Arabic**
 
