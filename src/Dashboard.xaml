@@ -324,6 +324,8 @@
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+      <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
       <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
       <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
       <Setter Property="ItemContainerStyle">
@@ -356,7 +358,7 @@
   </Grid.ColumnDefinitions>
   <Border Name="Sidebar" Background="{DynamicResource NavBgBrush}">
     <DockPanel>
-      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,22,0,23">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,17,0,15">
         <Border Background="#5ADBC4" CornerRadius="10" Width="35" Height="35">
           <Path Data="M 1,13 L 6,13 10,3 15,21 19,11 23,11" Stroke="#11273B" StrokeLineJoin="Round" StrokeThickness="2.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
@@ -372,14 +374,26 @@
             <TextBlock Name="ThemeLabel" VerticalAlignment="Center" FontSize="13"/>
           </DockPanel>
         </Button>
-        <Button Name="QuickAlerts" Padding="0" Margin="-5,0,-5,18" Background="{DynamicResource NavCardBrush}" HorizontalContentAlignment="Stretch">
-<StackPanel Width="133" Margin="10,13">
+        <Button Name="DailyButton" Background="{DynamicResource NavCardBrush}" Margin="-5,0,-5,8" Padding="0">
+          <StackPanel Width="133" Margin="10,9">
+            <DockPanel>
+              <TextBlock Name="DailyPercent" DockPanel.Dock="Right" FontSize="12" Foreground="#83EFDA" VerticalAlignment="Center"/>
+              <TextBlock Name="DailyLabel" Foreground="#E2F2FC" FontSize="13"/>
+            </DockPanel>
+            <TextBlock Name="DailyValue" Foreground="#C1D6E5" FontSize="12" FontWeight="Normal" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+            <Border Name="DailyTrack" Height="5" Background="#345269" CornerRadius="2" Margin="0,7,0,0">
+              <Border Name="DailyFill" CornerRadius="2" Background="#5ADBC4"/>
+            </Border>
+          </StackPanel>
+        </Button>
+        <Button Name="QuickAlerts" Padding="0" Margin="-5,0,-5,10" Background="{DynamicResource NavCardBrush}" HorizontalContentAlignment="Stretch">
+<StackPanel Width="133" Margin="10,9">
 <DockPanel Margin="0,0,0,6"><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Foreground="#87A7BA" Text="&#xE70F;" FontSize="13" VerticalAlignment="Center"/><TextBlock Name="QuickTitle" Foreground="#E2F2FC" FontWeight="SemiBold"/></DockPanel>
-<DockPanel Margin="0,8,0,0"><Ellipse Width="7" Height="7" Fill="#FFAE59" Margin="0,0,8,0"/><TextBlock Name="DayValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="DayLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
-<DockPanel Margin="0,8,0,0"><Ellipse Width="7" Height="7" Fill="#BDA0FF" Margin="0,0,8,0"/><TextBlock Name="WeekValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="WeekLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
-<DockPanel Margin="0,8,0,0"><Ellipse Width="7" Height="7" Fill="#FF7888" Margin="0,0,8,0"/><TextBlock Name="MonthValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="MonthLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
+<DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#FFAE59" Margin="0,0,8,0"/><TextBlock Name="DayValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="DayLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
+<DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#BDA0FF" Margin="0,0,8,0"/><TextBlock Name="WeekValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="WeekLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
+<DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#FF7888" Margin="0,0,8,0"/><TextBlock Name="MonthValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="MonthLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
 </StackPanel></Button>
-        <Border Background="{DynamicResource NavRailBrush}" Padding="3" CornerRadius="8" Margin="-6,0,-6,16">
+        <Border Background="{DynamicResource NavRailBrush}" Padding="3" CornerRadius="8" Margin="-6,0,-6,10">
           <UniformGrid Columns="2" FlowDirection="LeftToRight">
             <UniformGrid.Resources>
               <Style TargetType="RadioButton">
@@ -410,7 +424,7 @@
             <RadioButton Name="Arabic" GroupName="Locale" Content="العربية"/>
           </UniformGrid>
         </Border>
-        <Border Height="1" Background="#2B4458" Margin="0,0,0,17"/>
+        <Border Height="1" Background="#2B4458" Margin="0,0,0,10"/>
         <StackPanel Orientation="Horizontal">
           <Ellipse Name="StatusDot" Width="8" Height="8" Fill="#F7BF64" Margin="0,0,8,0"/>
           <TextBlock Name="Service" Text="{DynamicResource Connecting}" Foreground="#DDE9F0" FontSize="13"/>

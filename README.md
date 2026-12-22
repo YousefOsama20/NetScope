@@ -20,8 +20,9 @@ The NetScope executables are unsigned. Compare the SHA-256 hash of your download
 
 1. Pick one network or all networks. Choose **Last N days** and enter a whole number including today, or select an exact date range.
 2. Click a column header to sort. Click an app name to see its path, network breakdown and alert progress. **Ctrl+F** searches, **Esc** clears the search and **F5** refreshes.
-3. Open **App alerts** to set independent daily, weekly and monthly thresholds across networks. Choose the first day of the week. **Over limit** filters the list.
-4. Use **New limit** for per-app rules on one or all networks. Set separate download and upload rates, block access or apply an action when a quota is reached.
+3. Open **Daily total** in the sidebar and set a GB threshold for the whole device. This optional alert counts uploads and downloads across all networks, including unattributed traffic, regardless of the displayed period or network. It fires once per local day at the first reading at or above the threshold. Changing the threshold starts a new check. Hover over the meter to see remaining data. This alert does not block access.
+4. Open **Alerts** to set independent daily, weekly and monthly thresholds across networks. Choose the first day of the week. **Over limit** filters the list.
+5. Use **New limit** for per-app rules on one or all networks. Set separate download and upload rates, block access or apply an action when a quota is reached.
 
 ![Daily, weekly and monthly settings with example values](docs/alerts.png)
 

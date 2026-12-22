@@ -171,6 +171,9 @@ namespace NetScope
             state.Rows=Read(Parse(request.Start),Parse(request.End));
             SetQuotas(state.Rules);
             state.AlertDate=now.Date;
+            // Sum every profile, including traffic that has no app attribution.
+            // Read reuses the same snapshot as Today and the daily app thresholds.
+            if(request.IncludeDailyTotal) state.DailyBytes=Read(now.Date,now.Date).Sum(u=>u.Total);
             foreach(string period in request.AlertPeriods)
             {
                 var start=Periods.Start(period,now.Date,request.WeekStart);

@@ -25,6 +25,7 @@ namespace NetScope
         readonly Func<Request,Snapshot> load;
         readonly DispatcherTimer quotaTimer = new DispatcherTimer { Interval=TimeSpan.FromMinutes(15) };
         readonly ComboBox scope, period;
+        readonly List<SmoothScroll> scrolling=new List<SmoothScroll>();
         const int RollingIndex=7;
         int rollingDays=3;
         Request displayedRange;
@@ -173,6 +174,7 @@ namespace NetScope
             Get<ListBox>("Apps").ItemsSource = apps;
             Get<ListBox>("Links").ItemsSource = links;
             Get<ListBox>("Limits").ItemsSource = limits;
+            foreach(string name in new[]{"Apps","Links","Limits"}) scrolling.Add(new SmoothScroll(Get<ListBox>(name)));
             foreach (var page in new[] { overview,networks,rules }) page.Checked += delegate { Render(); };
             period.SelectionChanged += delegate { RangeChanged(); };
             var days=Get<TextBox>("DayCount");
@@ -189,6 +191,7 @@ namespace NetScope
                 networkId = scope.SelectedIndex == 0 ? "" : ((Link)scope.SelectedItem).Id;
                 Render();
             };
+            Get<Button>("DailyButton").Click+=delegate { EditAlerts(true); };
             Get<Button>("QuickAlerts").Click+=delegate { Get<Button>("AlertSettings").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); };
             Get<Button>("AddFirst").Click+=delegate { Edit(null,"",""); };
             Get<Button>("ClearSearch").Click+=delegate { search.Clear(); search.Focus(); };
@@ -204,15 +207,7 @@ namespace NetScope
                 else return;
                 e.Handled=true;
             };
-            Get<Button>("AlertSettings").Click+=delegate {
-                var edit=Json.Decode<AlertSettings>(Json.Encode(alerts));
-                if(new AlertDialog(edit) { Owner=this }.ShowDialog()!=true) return;
-                edit.Save();
-                alerts=edit;
-                exceeded.Clear();
-                Render();
-                Refresh();
-            };
+            Get<Button>("AlertSettings").Click+=delegate { EditAlerts(false); };
             Get<Button>("NewRule").Click += delegate { Edit(null,"",""); };
             Get<Button>("Install").Click += async delegate {
                 try { await Client.Install(); }
@@ -231,6 +226,26 @@ namespace NetScope
         void Show(string name,bool value) { Get<FrameworkElement>(name).Visibility = VisibleIf(value); }
         static Visibility VisibleIf(bool value) { return value ? Visibility.Visible : Visibility.Collapsed; }
         void Text(string name,string value) { Get<TextBlock>(name).Text = value; }
+
+        void EditAlerts(bool focusDaily)
+        {
+            var edit=Json.Decode<AlertSettings>(Json.Encode(alerts));
+            var dialog=new AlertDialog(edit) { Owner=this };
+            if(focusDaily) dialog.Loaded+=delegate {
+                var input=(TextBox)((Grid)dialog.Content).FindName("DailyGB");
+                input.Focus();
+                input.SelectAll();
+            };
+            if(dialog.ShowDialog()!=true) return;
+            // A background read may have sent a notice while the dialog was open.
+            if(edit.DailyTotal.Bytes==alerts.DailyTotal.Bytes)
+                edit.DailyTotal.LastNotified=alerts.DailyTotal.LastNotified;
+            edit.Save();
+            alerts=edit;
+            exceeded.Clear();
+            Render();
+            Refresh();
+        }
 
         void SwitchLanguage(bool english)
         {
@@ -328,6 +343,7 @@ namespace NetScope
             if (closed) return;
             if (busy) { rerun = true; return; }
             busy = true;
+            if(alerts.DailyTotal.Enabled) quotaTimer.Start();
             Get<Button>("Refresh").IsEnabled = false;
             Text("ReadTime",Locale.T("جارٍ قراءة سجل ويندوز…","Reading Windows history…"));
             Text("RefreshLabel",Locale.T("جارٍ التحديث", "Refreshing"));
@@ -340,6 +356,7 @@ namespace NetScope
                 Range(req);
                 if(period.SelectedIndex==RollingIndex) Text("AppliedRange",req.Start+"   →   "+req.End);
                 var selectedAlerts=alerts;
+                req.IncludeDailyTotal=selectedAlerts.DailyTotal.Enabled;
                 req.AlertPeriods=selectedAlerts.Limits.Where(a=>a.Enabled).Select(a=>a.Period).ToArray();
                 req.WeekStart=selectedAlerts.Limits[1].WeekStart;
                 Snapshot data;
@@ -367,7 +384,7 @@ namespace NetScope
                 readTime=DateTime.Now.ToString("HH:mm:ss",CultureInfo.InvariantCulture);
                 Text("ReadTime",Locale.T("آخر قراءة  ", "Last read  ") + readTime);
                 UpdateScope();
-                quotaTimer.IsEnabled = alerts.Limits.Any(a=>a.Enabled) || data.Rules.Any(r=>r.Enabled && r.Quota>0);
+                quotaTimer.IsEnabled = alerts.DailyTotal.Enabled || alerts.Limits.Any(a=>a.Enabled) || data.Rules.Any(r=>r.Enabled && r.Quota>0);
                 if(selectedAlerts==alerts) CheckAppAlerts();
                 Notify();
                 Render();
@@ -432,7 +449,13 @@ namespace NetScope
         {
             exceeded.Clear();
             if(latest.AlertDate==DateTime.MinValue) return;
-            bool changed=false;
+            var daily=alerts.DailyTotal;
+            bool changed=daily.Crossed(latest.AlertDate,latest.DailyBytes);
+            if(changed)
+            {
+                Client.Alert(Locale.T("بلغت حد استهلاك اليوم","Daily data limit reached"),
+                    Locale.T("كل الشبكات","All networks")+"  ·  "+Size(latest.DailyBytes.Value)+" / "+Size(daily.Bytes));
+            }
             foreach(var limit in alerts.Limits.Where(a=>a.Enabled))
             {
                 List<Usage> totals;
@@ -524,8 +547,31 @@ namespace NetScope
             }
         }
 
+        void DailyProgress()
+        {
+            var daily=alerts.DailyTotal;
+            bool ready=daily.Enabled && latest.DailyBytes.HasValue && latest.AlertDate==DateTime.Today;
+            long used=ready ? latest.DailyBytes.Value : 0;
+            double ratio=(double)used/daily.Bytes;
+            Text("DailyLabel",Locale.T("إجمالي اليوم","Daily total"));
+            Text("DailyPercent",ready ? (Math.Floor(ratio*100).ToString("0",CultureInfo.InvariantCulture)+"%") : "＋");
+            Text("DailyValue",!daily.Enabled ? Locale.T("تحديد حد يومي","Set a daily limit") :
+                !ready ? "— / "+Size(daily.Bytes) : Size(used)+" / "+Size(daily.Bytes));
+            Show("DailyTrack",ready);
+            var ink=Brush(ratio>=1 ? "#FF92A4" : ratio>=.8 ? "#FFBD73" : "#69E5CF");
+            Get<TextBlock>("DailyPercent").Foreground=ink;
+            Get<Border>("DailyFill").Background=ink;
+            Get<Border>("DailyFill").RenderTransform=new ScaleTransform(Math.Min(1,ratio),1);
+            string hint=Locale.T("إجمالي اليوم على كل الشبكات","Today across all networks");
+            if(ready) hint+="\n"+(used>=daily.Bytes ? Locale.T("بلغت الحد","Limit reached") :
+                Locale.T("المتبقي  ","Remaining  ")+Size(daily.Bytes-used));
+            Get<Button>("DailyButton").ToolTip=hint;
+        }
+
         void Render()
         {
+            foreach(var scroll in scrolling) scroll.Stop();
+            DailyProgress();
             Text("ThemeLabel",Locale.T("الوضع الداكن","Dark mode"));
             Text("ThemeIcon",Theme.Dark ? "\uE708" : "\uE706");
             Get<Border>("ThemeTrack").Background=Brush(Theme.Dark ? "#088D7B" : "#466079");
@@ -545,9 +591,9 @@ namespace NetScope
             }
             Get<Button>("Refresh").ToolTip=Locale.T("تحديث","Refresh")+"  (F5)";
             Get<Button>("AddFirst").IsEnabled=!offline;
-            int enabledCount=alerts.Limits.Count(a=>a.Enabled);
-            Text("AlertLabel",Locale.T("تنبيه البرامج","App alerts")+(enabledCount==0 ? "" : "  ·  "+enabledCount));
-            Get<Button>("AlertSettings").ToolTip=Locale.T("تنبيه عند وصول أي برنامج إلى الحد","Alert when any app reaches your limit");
+            int enabledCount=alerts.Limits.Count(a=>a.Enabled)+(alerts.DailyTotal.Enabled ? 1 : 0);
+            Text("AlertLabel",Locale.T("التنبيهات","Alerts")+(enabledCount==0 ? "" : "  ·  "+enabledCount));
+            Get<Button>("AlertSettings").ToolTip=Locale.T("تنبيه إجمالي اليوم وتنبيهات البرامج","Daily total and app alerts");
             bool usage = overview.IsChecked == true;
             bool history = networks.IsChecked == true;
             Show("UsageView",usage);

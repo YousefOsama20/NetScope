@@ -20,13 +20,24 @@ namespace NetScope
         {
             Theme.Attach(this);
             settings=source;
-            Title=Locale.T("NetScope  ·  تنبيهات البرامج","NetScope  ·  App alerts");
+            Title=Locale.T("NetScope  ·  تنبيهات الاستهلاك","NetScope  ·  Usage alerts");
+            MaxHeight=SystemParameters.WorkArea.Height-16;
             WindowStartupLocation=WindowStartupLocation.CenterOwner;
             ShowInTaskbar=false;
             Width=Math.Min(505,SystemParameters.WorkArea.Width-20);
             ResizeMode=ResizeMode.NoResize;
             SizeToContent=SizeToContent.Height;
             Content=panel=(Grid)XamlReader.Parse(Layout);
+            var daily=source.DailyTotal;
+            var box=Find<TextBox>("DailyGB");
+            var toggle=Find<CheckBox>("DailyEnabled");
+            toggle.Content=Locale.T("إجمالي اليوم للجهاز","Device daily total");
+            toggle.IsChecked=daily.Enabled;
+            box.Text=(daily.Bytes/1000000000m).ToString("0.#########",CultureInfo.InvariantCulture);
+            System.Windows.Automation.AutomationProperties.SetName(box,toggle.Content+" GB");
+            box.TextChanged+=delegate { toggle.IsChecked=true; };
+            Find<TextBlock>("DailyHint").Text=Locale.T("إشعار واحد عند بلوغ مجموع التحميل والرفع على كل الشبكات الحدّ اليومي. يبدأ يوم جديد عند منتصف الليل.",
+                "One alert when downloads and uploads across all networks reach this limit. Resets at local midnight.");
             Find<TextBlock>("Heading").Text=Locale.T("حدود التنبيه لكل برنامج","Usage alerts per app");
             Find<TextBlock>("Description").Text=Locale.T(
                 "فعّل أي فترة أو الثلاثة معًا. كل حد يجمع التحميل والرفع للبرنامج على كل الشبكات، وله إشعار مستقل.",
@@ -34,7 +45,7 @@ namespace NetScope
             Find<TextBlock>("Hint").Text=Locale.T(
                 "نراجع سجل ويندوز كل ١٥ دقيقة وقت تشغيل الواجهة أو وجودها بجوار الساعة. للتحكم في السرعة أو الحظر، اختار «حد جديد».",
                 "Windows history is checked every 15 minutes while open or in the tray. Use New limit to slow or block an app.");
-            foreach(var name in new[]{"Description","Hint","Error"})
+            foreach(var name in new[]{"Description","Hint","Error","DailyHint"})
                 Find<TextBlock>(name).FlowDirection=Locale.English ? FlowDirection.LeftToRight : FlowDirection.RightToLeft;
             Find<TextBlock>("Starts").Text=Locale.T("بداية الأسبوع","Week starts on");
             weekStart=Find<ComboBox>("WeekStart");
@@ -76,6 +87,20 @@ namespace NetScope
         }
         void Save(object sender,RoutedEventArgs args)
         {
+            var input=Find<TextBox>("DailyGB");
+            bool on=Find<CheckBox>("DailyEnabled").IsChecked==true;
+            long total;
+            if(!AppAlerts.TryGigabytes(input.Text,out total))
+            {
+                if(on)
+                {
+                    Find<TextBlock>("Error").Text=Locale.T("أدخل حدًا يوميًا موجبًا بالجيجابايت، مثل ٢٫٥.","Enter a positive daily limit in GB, such as 2.5.");
+                    input.Focus();
+                    input.SelectAll();
+                    return;
+                }
+                total=settings.DailyTotal.Bytes;
+            }
             var values=new long[3];
             for(int i=0;i<values.Length;i++)
             {
@@ -99,6 +124,9 @@ namespace NetScope
                 limit.Bytes=values[i];
                 limit.Enabled=enabled[i].IsChecked==true;
             }
+            if(settings.DailyTotal.Bytes!=total) settings.DailyTotal.LastNotified="";
+            settings.DailyTotal.Enabled=on;
+            settings.DailyTotal.Bytes=total;
             DialogResult=true;
         }
         const string Layout=@"
@@ -148,7 +176,18 @@ namespace NetScope
       </Setter.Value></Setter>
     </Style>
   </Grid.Resources>
-  <StackPanel Margin='22'>
+  <ScrollViewer VerticalScrollBarVisibility='Auto' HorizontalScrollBarVisibility='Disabled'>
+  <StackPanel Margin='20,16'>
+    <Border Background='{DynamicResource MintBrush}' CornerRadius='10' Padding='14,12' Margin='0,0,0,15'>
+      <StackPanel>
+        <DockPanel>
+          <TextBlock DockPanel.Dock='Right' VerticalAlignment='Center' Margin='9,0,0,0' Text='GB'/>
+          <TextBox DockPanel.Dock='Right' Name='DailyGB' Background='{DynamicResource FieldBrush}' Foreground='{DynamicResource TextBrush}' BorderBrush='{DynamicResource FieldBorderBrush}' Width='115' Height='34' Padding='8,0' VerticalContentAlignment='Center'/>
+          <CheckBox Name='DailyEnabled' VerticalAlignment='Center' VerticalContentAlignment='Center' Foreground='{DynamicResource AccentBrush}' FontWeight='SemiBold' FontSize='16'/>
+        </DockPanel>
+        <TextBlock Name='DailyHint' Margin='0,8,0,0' TextWrapping='Wrap' FontSize='13'/>
+      </StackPanel>
+    </Border>
     <TextBlock Name='Heading' FontSize='20' FontWeight='SemiBold'/>
     <TextBlock Name='Description' TextWrapping='Wrap' Margin='0,9,0,16' Foreground='{DynamicResource MutedBrush}'/>
     <StackPanel Name='Thresholds'/>
@@ -163,6 +202,7 @@ namespace NetScope
       <Button Name='Save' IsDefault='True' Background='#08796D' Foreground='White'/>
     </StackPanel>
   </StackPanel>
+  </ScrollViewer>
 </Grid>";
     }
 }

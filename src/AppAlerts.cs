@@ -32,9 +32,26 @@ namespace NetScope
         }
     }
 
+    public sealed class DailyTotalAlert
+    {
+        public bool Enabled;
+        public long Bytes=5000000000L;
+        public string LastNotified="";
+
+        public bool Crossed(DateTime today,long? used)
+        {
+            if(!Enabled || Bytes<=0 || !used.HasValue || used.Value<Bytes || today==DateTime.MinValue) return false;
+            var date=Ledger.Date(today);
+            if(LastNotified==date) return false;
+            LastNotified=date;
+            return true;
+        }
+    }
+
     public sealed class AlertSettings
     {
         const string Key=@"HKEY_CURRENT_USER\Software\NetScope";
+        public DailyTotalAlert DailyTotal=new DailyTotalAlert();
         public AppAlerts[] Limits={
             new AppAlerts {Period="day",Bytes=1000000000L},
             new AppAlerts {Period="week",Bytes=5000000000L},
@@ -45,7 +62,19 @@ namespace NetScope
         {
             string saved=Registry.GetValue(Key,"AppAlertPeriods",null) as string;
             string legacy=Registry.GetValue(Key,"AppAlerts",null) as string;
-            return Parse(saved,legacy);
+            var settings=Parse(saved,legacy);
+            var json=Registry.GetValue(Key,"DailyTotalAlert",null) as string;
+            if(!string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    var value=Json.Decode<DailyTotalAlert>(json);
+                    if(value!=null && value.Bytes>0) settings.DailyTotal=value;
+                }
+                catch(ArgumentException) { }
+                catch(InvalidOperationException) { }
+            }
+            return settings;
         }
 
         // Preserve both the old limit and notices already shown during the current period.
@@ -71,6 +100,7 @@ namespace NetScope
         }
         public void Save()
         {
+            Registry.SetValue(Key,"DailyTotalAlert",Json.Encode(DailyTotal),RegistryValueKind.String);
             Registry.SetValue(Key,"AppAlertPeriods",Json.Encode(Limits),RegistryValueKind.String);
         }
     }

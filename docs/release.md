@@ -1,6 +1,14 @@
-**1.8.2 fixes app blocking, including Chrome.** Run **NetScope-Setup.exe** to update the Windows service. The Limits page shows whether the service applied the block. Network-specific blocks follow the selected profile and no longer need packet capture. Speed limits still use WinDivert.
+## Daily total alerts and smoother scrolling
 
-**الإصدار 1.8.2 يصلح حظر الإنترنت للبرامج، بما فيها Chrome.** شغّل **NetScope-Setup.exe** لتحديث خدمة ويندوز. تعرض صفحة الحدود حالة تطبيق الحظر فعليًا. اختيار شبكة واحدة يقيّد الحظر بها، والحظر وحده لا يحتاج إلى التقاط الحزم.
+Click **Daily total** in the sidebar to set an optional GB threshold. NetScope checks Windows history every 15 minutes while open or in the tray. You get one notification per day when the combined uploads and downloads across all networks reach your limit. The meter shows progress and resets at local midnight. The alert is off by default.
+
+The Apps, Networks and Limits lists now scroll smoothly with the mouse wheel. The animation stops when scrolling ends.
+
+## تنبيه إجمالي اليوم وتمرير أكثر سلاسة
+
+اضغط **إجمالي اليوم** في الشريط الجانبي وحدد عدد الجيجابايت. يُراجع البرنامج سجل ويندوز كل ١٥ دقيقة أثناء تشغيله أو وجوده بجوار الساعة. يصلك إشعار واحد يوميًا عند بلوغ مجموع التحميل والرفع على كل الشبكات الحد الذي اخترته. يبدأ الحساب من جديد عند منتصف الليل. التنبيه مغلق افتراضيًا.
+
+أصبح التمرير بعجلة الماوس أكثر سلاسة في قوائم البرامج والشبكات والحدود، وتتوقف الحركة عند انتهاء التمرير.
 
 **Windows 10/11 x64 · English and Arabic**
 

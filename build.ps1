@@ -28,7 +28,7 @@ $flags += @('/target:winexe', '/win32icon:src\NetScope.ico', '/r:System.Drawing.
     "/r:$framework\WPF\PresentationCore.dll", "/r:$framework\WPF\PresentationFramework.dll", "/r:$framework\WPF\WindowsBase.dll",
     '/resource:src\Dashboard.xaml,Dashboard.xaml', '/resource:vendor\WinDivert.dll,WinDivert.dll',
     '/resource:vendor\WinDivert64.sys,WinDivert64.sys', '/resource:vendor\LICENSE,WinDivert-LICENSE.txt', '/resource:LICENSE,LICENSE.txt', '/resource:NOTICE.txt,NOTICE.txt')
-& $compiler @flags /out:dist\NetScope-Setup.exe @common src\Language.cs src\Theme.cs src\AlertDialog.cs src\Setup.cs src\Service.cs src\Program.cs src\Dashboard.cs src\RuleDialog.cs
+& $compiler @flags /out:dist\NetScope-Setup.exe @common src\Language.cs src\Theme.cs src\AlertDialog.cs src\Setup.cs src\Service.cs src\Program.cs src\Dashboard.cs src\SmoothScroll.cs src\RuleDialog.cs
 if ($LASTEXITCODE) { throw 'Application compilation failed' }
 if (!$SetupOnly) { Copy-Item dist\NetScope-Setup.exe dist\NetScope.exe -Force }
 Get-Item dist\NetScope-Setup.exe | Select-Object FullName,Length

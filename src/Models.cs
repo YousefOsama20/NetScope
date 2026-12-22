@@ -55,6 +55,7 @@ namespace NetScope
     public class Request
     {
         public string Operation = "read", Start, End, RemoveId;
+        public bool IncludeDailyTotal;
         public string[] AlertPeriods = new string[0];
         public int WeekStart=6;
         public Rule Save;
@@ -67,6 +68,7 @@ namespace NetScope
         public List<Rule> Rules = new List<Rule>();
         public Dictionary<string,List<Usage>> TotalsByPeriod = new Dictionary<string,List<Usage>>();
         public DateTime AlertDate;
+        public long? DailyBytes;
         public string Error, Status;
         public bool Running, Active;
         public List<string> BlockedIds=new List<string>();

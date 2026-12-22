@@ -126,6 +126,17 @@ class Checks
         long amount;
         Check(AppAlerts.TryGigabytes("٠٫٥",out amount) && amount==500000000L,"Arabic decimal GB");
         Check(!AppAlerts.TryGigabytes("0",out amount) && !AppAlerts.TryGigabytes("-4",out amount),"invalid thresholds");
+        var daily=new DailyTotalAlert{Bytes=100};
+        var day=new DateTime(2026,12,16);
+        Check(!daily.Crossed(day,150),"device alert off by default");
+        daily.Enabled=true;
+        Check(!daily.Crossed(day,null) && !daily.Crossed(day,99) && daily.Crossed(day,100),"device alert at exact threshold");
+        daily=Json.Decode<DailyTotalAlert>(Json.Encode(daily));
+        Check(!daily.Crossed(day,150) && !daily.Crossed(day.AddDays(1),5) && daily.Crossed(day.AddDays(1),110),"one device alert per local day across restarts");
+        var combined=new Snapshot();
+        windows.Populate(combined,new Request{IncludeDailyTotal=true,Start=Ledger.Date(DateTime.Today.AddDays(-6))});
+        Check(combined.DailyBytes==windows.Read(DateTime.Today,DateTime.Today).Sum(u=>u.Total) && state.DailyBytes==null,
+            "device total ignores display range and includes unattributed traffic");
         var settings=new AppAlerts { Enabled=true, Period="month", Bytes=1000000000 };
         var hits=new[] {
             new Usage { App=app,Down=800000000,Up=200000000 },
