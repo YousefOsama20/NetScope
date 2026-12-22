@@ -67,6 +67,7 @@ namespace NetScope
         public List<Usage> Rows = new List<Usage>();
         public List<Rule> Rules = new List<Rule>();
         public Dictionary<string,List<Usage>> TotalsByPeriod = new Dictionary<string,List<Usage>>();
+        internal Dictionary<string,string> HistoricalPaths;
         public DateTime AlertDate;
         public long? DailyBytes;
         public string Error, Status;

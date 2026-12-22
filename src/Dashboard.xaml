@@ -389,7 +389,7 @@
         <Button Name="QuickAlerts" Padding="0" Margin="-5,0,-5,10" Background="{DynamicResource NavCardBrush}" HorizontalContentAlignment="Stretch">
 <StackPanel Width="133" Margin="10,9">
 <DockPanel Margin="0,0,0,6"><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Foreground="#87A7BA" Text="&#xE70F;" FontSize="13" VerticalAlignment="Center"/><TextBlock Name="QuickTitle" Foreground="#E2F2FC" FontWeight="SemiBold"/></DockPanel>
-<DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#FFAE59" Margin="0,0,8,0"/><TextBlock Name="DayValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="DayLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
+<DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#FFDA55" Margin="0,0,8,0"/><TextBlock Name="DayValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="DayLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
 <DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#BDA0FF" Margin="0,0,8,0"/><TextBlock Name="WeekValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="WeekLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
 <DockPanel Margin="0,5,0,0"><Ellipse Width="7" Height="7" Fill="#FF7888" Margin="0,0,8,0"/><TextBlock Name="MonthValue" DockPanel.Dock="Right" Foreground="White" FontSize="12"/><TextBlock Name="MonthLabel" Foreground="#C1D6E5" FontSize="13" FontWeight="Normal"/></DockPanel>
 </StackPanel></Button>
@@ -456,7 +456,10 @@
       </Button>
       <TextBlock Name="Heading" Text="{DynamicResource HeadingCaption}" FontSize="25" FontWeight="Bold" VerticalAlignment="Center"/>
     </DockPanel>
-    <TextBlock Name="ReadTime" DockPanel.Dock="Top" FlowDirection="{DynamicResource ReadingDirection}" Style="{StaticResource Hint}" HorizontalAlignment="Left" Margin="1,-11,0,15" ToolTip="{DynamicResource HistoryHint}"/>
+    <DockPanel DockPanel.Dock="Top" Margin="1,-11,0,15">
+      <TextBlock Name="ReadTime" DockPanel.Dock="Left" FlowDirection="{DynamicResource ReadingDirection}" Style="{StaticResource Hint}" ToolTip="{DynamicResource HistoryHint}"/>
+      <TextBlock Name="ComparisonHint" Visibility="Collapsed" FlowDirection="{DynamicResource ReadingDirection}" Text="{DynamicResource ComparisonHintText}" Margin="12,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+    </DockPanel>
     <Border Name="Warning" Background="{DynamicResource NoticeBrush}" BorderThickness="1" BorderBrush="{DynamicResource NoticeEdgeBrush}" Padding="14,10" CornerRadius="10" DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="Collapsed">
       <DockPanel>
         <Button DockPanel.Dock="Right" Name="Install" Style="{StaticResource Primary}" Content="{DynamicResource StartService}" Margin="8,0,0,0"/>
@@ -466,6 +469,36 @@
     <StackPanel Name="Filters" DockPanel.Dock="Top" Margin="0,0,0,14">
       <DockPanel>
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Border Name="LimitBasis" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="3" Margin="0,0,10,0" Height="36">
+            <StackPanel Orientation="Horizontal">
+              <StackPanel.Resources>
+                <Style TargetType="RadioButton">
+                  <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                  <Setter Property="FontSize" Value="13"/>
+                  <Setter Property="Cursor" Value="Hand"/>
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border Name="choice" CornerRadius="5" Background="Transparent" Padding="9,0">
+                          <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="choice" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="choice" Property="Background" Value="{DynamicResource ActiveBrush}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                </Style>
+              </StackPanel.Resources>
+              <RadioButton Name="CalendarLimits" GroupName="LimitBasis" Content="{DynamicResource CalendarLabel}" ToolTip="{DynamicResource CalendarHint}" IsChecked="True"/>
+              <RadioButton Name="RangeLimits" GroupName="LimitBasis" Content="{DynamicResource RangeLabel}" ToolTip="{DynamicResource RangeHint}"/>
+            </StackPanel>
+          </Border>
           <ComboBox Name="Period" Tag="&#xE787;" Width="214" FontWeight="SemiBold" SelectedIndex="2">
             <ComboBoxItem FontWeight="Normal" Tag="&#xE706;" Content="{DynamicResource Today}"/>
             <ComboBoxItem FontWeight="Normal" Tag="&#xE8BF;" Content="{DynamicResource Week}"/>
@@ -646,9 +679,19 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                               <DataTemplate>
-                                <Border CornerRadius="5" Background="{DynamicResource PanelBrush}" Margin="0,3,4,0" Padding="5,1" ToolTip="{Binding Detail}">
+                                <Border CornerRadius="5" Margin="0,3,4,0" Padding="5,1" ToolTip="{Binding Detail}">
+                                  <Border.Style><Style TargetType="Border">
+                                    <Setter Property="Background" Value="{Binding Tint}"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Reached}" Value="True">
+                                      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+                                    </DataTrigger></Style.Triggers>
+                                  </Style></Border.Style>
                                   <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="6" Height="6" Fill="{Binding Color}" Margin="0,0,4,0"/>
+                                    <Ellipse Width="6" Height="6" Stroke="{Binding Color}" Margin="0,0,4,0">
+                                      <Ellipse.Style><Style TargetType="Ellipse"><Style.Triggers>
+                                        <DataTrigger Binding="{Binding Reached}" Value="True"><Setter Property="Fill" Value="{Binding Color}"/></DataTrigger>
+                                      </Style.Triggers></Style></Ellipse.Style>
+                                    </Ellipse>
                                     <TextBlock Foreground="{Binding Color}" Text="{Binding Label}" FontWeight="SemiBold" FontSize="11"/>
                                   </StackPanel>
                                 </Border>

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.IO;
 using System.Globalization;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -23,6 +24,8 @@ namespace NetScope
         readonly List<Source> sources = new List<Source>();
         readonly Dictionary<string,List<Usage>> periods = new Dictionary<string,List<Usage>>();
         readonly Dictionary<string,string> drives = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        readonly List<string> localDrives = new List<string>();
+        readonly Dictionary<string,string> historicalPaths = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         readonly DateTimeOffset now = DateTimeOffset.Now;
         public string Warning;
 
@@ -36,6 +39,7 @@ namespace NetScope
                 var device = new StringBuilder(1024);
                 string letter = root.Substring(0,2);
                 if (QueryDosDevice(letter,device,device.Capacity)>0) drives[device.ToString()] = letter;
+                if (new DriveInfo(root).DriveType==DriveType.Fixed) localDrives.Add(letter);
             }
             var adapters = NetworkInterface.GetAllNetworkInterfaces();
             foreach (ConnectionProfile profile in Profiles.GetConnectionProfiles())
@@ -75,6 +79,29 @@ namespace NetScope
         {
             get { return sources.Select(s=>s.Link).OrderByDescending(l=>l.Online).ThenBy(l=>l.Name).ToList(); }
         }
+        // Windows may retain several volume numbers for one installation after a reboot.
+        // Never match by file name alone or guess between two installed copies.
+        internal static string MatchHistoricalPath(string id,IEnumerable<string> letters,Func<string,bool> exists)
+        {
+            const string prefix=@"\Device\HarddiskVolume";
+            if(!id.StartsWith(prefix,StringComparison.OrdinalIgnoreCase) ||
+                !id.EndsWith(".exe",StringComparison.OrdinalIgnoreCase)) return id;
+            int split=id.IndexOf('\\',prefix.Length);
+            if(split<=prefix.Length || id.IndexOf('\\',split+1)<0) return id;
+            for(int i=prefix.Length;i<split;i++) if(id[i]<'0' || id[i]>'9') return id;
+            string path=id.Substring(split);
+            if(path.IndexOfAny(new[]{':','/','\0'})>=0 || path.Contains(@"\\") ||
+                path.Contains(@"\..\") || path.Contains(@"\.\")) return id;
+            string match=null;
+            foreach(string letter in letters)
+            {
+                string candidate=letter+path;
+                if(!exists(candidate)) continue;
+                if(match!=null) return id;
+                match=candidate;
+            }
+            return match ?? id;
+        }
         string ApplicationId(string id)
         {
             if (string.IsNullOrEmpty(id)) return "";
@@ -84,6 +111,10 @@ namespace NetScope
                 string letter;
                 if (separator>0 && drives.TryGetValue(id.Substring(0,separator),out letter))
                     return letter+id.Substring(separator);
+                string match;
+                if(!historicalPaths.TryGetValue(id,out match))
+                    historicalPaths[id]=match=MatchHistoricalPath(id,localDrives,File.Exists);
+                return match;
             }
             return id;
         }
@@ -148,7 +179,42 @@ namespace NetScope
             }
             return rows;
         }
+        // Windows can update its history between two calls, even with the same end time.
+        // Query disjoint local calendar intervals once and reuse their rows for wider
+        // windows. A refresh still costs one query per distinct requested start date.
+        void PrepareCurrentRanges(IEnumerable<DateTime> starts)
+        {
+            DateTime today=now.Date;
+            DateTime through=today;
+            List<Usage> newer=null;
+            // Longer requests need Query's special 60-day aggregate reconciliation.
+            foreach(var start in starts.Where(d=>d<=today && d>=today.AddDays(-59)).Distinct().OrderByDescending(d=>d))
+            {
+                string key=Ledger.Date(start)+"|"+Ledger.Date(today);
+                List<Usage> range;
+                if(!periods.TryGetValue(key,out range))
+                {
+                    range=Read(start,through);
+                    if(newer!=null)
+                    {
+                        range=range.Concat(newer).ToList();
+                        periods.Add(key,range);
+                    }
+                }
+                newer=range;
+                through=start.AddDays(-1);
+            }
+        }
+        IEnumerable<DateTime> QuotaStarts(IEnumerable<Rule> rules)
+        {
+            return rules.Where(r=>r.Quota>0).Select(r=>Periods.Start(r.Period,now.Date,r.WeekStart));
+        }
         public void SetQuotas(IEnumerable<Rule> rules)
+        {
+            PrepareCurrentRanges(QuotaStarts(rules));
+            ApplyQuotas(rules);
+        }
+        void ApplyQuotas(IEnumerable<Rule> rules)
         {
             foreach (Rule rule in rules.Where(r=>r.Quota>0))
             {
@@ -159,6 +225,11 @@ namespace NetScope
                     .OrderByDescending(g=>g.Sum(u=>u.Total)).Select(g=>g.Key).FirstOrDefault();
             }
         }
+        internal static List<Usage> ByApp(IEnumerable<Usage> rows)
+        {
+            return rows.GroupBy(u=>u.App,StringComparer.OrdinalIgnoreCase)
+                .Select(g=>new Usage { App=g.Key, Down=g.Sum(u=>u.Down), Up=g.Sum(u=>u.Up) }).ToList();
+        }
         static DateTime Parse(string input)
         {
             DateTime value;
@@ -168,8 +239,15 @@ namespace NetScope
         public void Populate(Snapshot state,Request request)
         {
             state.Networks=Links;
-            state.Rows=Read(Parse(request.Start),Parse(request.End));
-            SetQuotas(state.Rules);
+            var first=Parse(request.Start);
+            var last=Parse(request.End);
+            var starts=QuotaStarts(state.Rules).ToList();
+            if(last>=now.Date) starts.Add(first);
+            if(request.IncludeDailyTotal) starts.Add(now.Date);
+            starts.AddRange(request.AlertPeriods.Select(p=>Periods.Start(p,now.Date,request.WeekStart)));
+            PrepareCurrentRanges(starts);
+            state.Rows=Read(first,last);
+            ApplyQuotas(state.Rules);
             state.AlertDate=now.Date;
             // Sum every profile, including traffic that has no app attribution.
             // Read reuses the same snapshot as Today and the daily app thresholds.
@@ -177,10 +255,9 @@ namespace NetScope
             foreach(string period in request.AlertPeriods)
             {
                 var start=Periods.Start(period,now.Date,request.WeekStart);
-                state.TotalsByPeriod[period]=Read(start,now.Date).Where(u=>!string.IsNullOrEmpty(u.App))
-                    .GroupBy(u=>u.App,StringComparer.OrdinalIgnoreCase)
-                    .Select(g=>new Usage { App=g.Key, Down=g.Sum(u=>u.Down), Up=g.Sum(u=>u.Up) }).ToList();
+                state.TotalsByPeriod[period]=ByApp(Read(start,now.Date).Where(u=>!string.IsNullOrEmpty(u.App)));
             }
+            state.HistoricalPaths=historicalPaths;
             state.Status=state.Status ?? Warning;
         }
     }

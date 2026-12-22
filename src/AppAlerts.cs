@@ -125,7 +125,12 @@ namespace NetScope
             bytes=(long)decimal.Ceiling(gb*1000000000m);
             return true;
         }
-        public List<Usage> NewCrossings(IEnumerable<Usage> exceeded,DateTime today)
+        static string NoticeId(SHA256 hash,string path)
+        {
+            return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(path.ToUpperInvariant())));
+        }
+        public List<Usage> NewCrossings(IEnumerable<Usage> exceeded,DateTime today,
+            IDictionary<string,string> historicalPaths=null)
         {
             string window=Ledger.Date(Periods.Start(Period,today,WeekStart));
             if(window!=Window)
@@ -141,10 +146,14 @@ namespace NetScope
                 foreach(var row in exceeded.OrderByDescending(u=>u.Total))
                 {
                     if(string.IsNullOrEmpty(row.App) || row.Total<Bytes) continue;
-                    string id=Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(row.App.ToUpperInvariant())));
+                    string id=NoticeId(hash,row.App);
                     if(!seen.Add(id)) continue;
+                    // A previous build may already have notified for one of the old volume IDs.
+                    bool alreadyShown=historicalPaths!=null && historicalPaths.Any(p=>
+                        !string.Equals(p.Key,p.Value,StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(p.Value,row.App,StringComparison.OrdinalIgnoreCase) && seen.Contains(NoticeId(hash,p.Key)));
                     Notified.Add(id);
-                    fresh.Add(row);
+                    if(!alreadyShown) fresh.Add(row);
                 }
             }
             return fresh;

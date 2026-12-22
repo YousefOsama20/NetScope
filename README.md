@@ -26,6 +26,12 @@ The NetScope executables are unsigned. Compare the SHA-256 hash of your download
 
 ![Daily, weekly and monthly settings with example values](docs/alerts.png)
 
+## Compare app limits
+
+Choose **Calendar limits** for usage across all networks since the start of each period. Choose **View range** to compare the total in each row against all enabled app alert thresholds. For example, with **Last N days** set to 7, an app that used 3 GB on the selected network shows 300% of a 1 GB daily limit, 60% of a 5 GB weekly limit and 30% of a 10 GB monthly limit.
+
+NetScope remembers the comparison mode. Alerts, blocking and the device daily total keep their original schedules. Rows change color only above 100%. Monthly (red) takes priority over weekly (purple), then daily (yellow).
+
 ## What the numbers mean
 
 NetScope reads Windows network history. Windows can delay updates, retain limited history or omit attribution. **Unattributed** covers usage without an identified app. A quota uses downloads plus uploads in decimal GB (1,000,000,000 bytes). The dashboard also shows the total in GiB.

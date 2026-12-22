@@ -1,14 +1,14 @@
-## Daily total alerts and smoother scrolling
+## Compare app usage over any date range
 
-Click **Daily total** in the sidebar to set an optional GB threshold. NetScope checks Windows history every 15 minutes while open or in the tray. You get one notification per day when the combined uploads and downloads across all networks reach your limit. The meter shows progress and resets at local midnight. The alert is off by default.
+- Select **View range** next to the date picker to compare each app’s displayed total with all enabled alert thresholds. **Calendar limits** restores the daily, weekly and monthly view. Switching views preserves alert and blocking schedules.
+- Progress badges show each percentage. A row turns yellow, purple or red only after exceeding a daily, weekly or monthly limit. The longest exceeded period takes priority.
+- NetScope now combines historical Windows volume IDs when the full executable path matches a single installation on a fixed drive. Overlapping calendar periods reuse the same current usage data.
 
-The Apps, Networks and Limits lists now scroll smoothly with the mouse wheel. The animation stops when scrolling ends.
+## مقارنة استهلاك البرامج خلال أي فترة
 
-## تنبيه إجمالي اليوم وتمرير أكثر سلاسة
-
-اضغط **إجمالي اليوم** في الشريط الجانبي وحدد عدد الجيجابايت. يُراجع البرنامج سجل ويندوز كل ١٥ دقيقة أثناء تشغيله أو وجوده بجوار الساعة. يصلك إشعار واحد يوميًا عند بلوغ مجموع التحميل والرفع على كل الشبكات الحد الذي اخترته. يبدأ الحساب من جديد عند منتصف الليل. التنبيه مغلق افتراضيًا.
-
-أصبح التمرير بعجلة الماوس أكثر سلاسة في قوائم البرامج والشبكات والحدود، وتتوقف الحركة عند انتهاء التمرير.
+- اختر **فترة العرض** بجوار قائمة الأيام لمقارنة إجمالي كل برنامج في الفترة والشبكة المختارتين بكل حدود التنبيه المفعّلة. اختر **حدود التقويم** للعودة إلى حساب اليوم والأسبوع والشهر. تظل مواعيد التنبيهات والحظر كما هي.
+- تظهر النسب تحت اسم البرنامج. يتلوّن الصف عند تجاوز الحد فقط، بالأصفر لليومي والبنفسجي للأسبوعي والأحمر للشهري. الأولوية لأطول فترة تم تجاوز حدها.
+- يجمع البرنامج سجلات ويندوز القديمة عند تطابق مسار الملف التنفيذي مع تثبيت واحد على قرص ثابت. تستخدم الفترات المتداخلة نفس قراءة الاستهلاك الحالي.
 
 **Windows 10/11 x64 · English and Arabic**
 

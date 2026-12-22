@@ -53,6 +53,15 @@ namespace NetScope
             labels["RefreshCaption"]=T("تحديث","Refresh");
             labels["HeadingCaption"]=T("استهلاك الإنترنت","Data usage");
             labels["HistoryHint"]=T("البيانات من سجل ويندوز وقد يتأخر ظهور أحدث استهلاك.","Windows usage history can take time to update.");
+            labels["CalendarLabel"]=T("حدود التقويم","Calendar limits");
+            labels["RangeLabel"]=T("فترة العرض","View range");
+            labels["CalendarHint"]=T("كل حد يحسب استهلاك البرنامج على كل الشبكات من بداية اليوم أو الأسبوع أو الشهر.",
+                "Each limit uses all networks since the start of the day, week or month.");
+            labels["RangeHint"]=T("قارن إجمالي كل برنامج في الفترة والشبكة المعروضتين بكل حدود التنبيه المفعّلة.",
+                "Compare the displayed total for each app with every enabled alert limit.");
+            labels["ComparisonHintText"]=T("المقارنة حسب فترة العرض. التنبيهات والحظر حسب إعداداتك الأصلية.",
+                "Comparing displayed totals. Alerts and blocking keep their original schedules.");
+            labels["EnableLimitsHint"]=T("فعّل حدود البرامج من التنبيهات لبدء المقارنة.","Enable app limits in Alerts to compare usage.");
             labels["StartService"]=T("تثبيت الخدمة وتشغيلها","Start limits service");
             labels["Today"]=T("اليوم","Today");
             labels["Week"]=T("آخر ٧ أيام","Last 7 days");

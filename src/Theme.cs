@@ -66,8 +66,8 @@ namespace NetScope
             Set("NavBg","#102439","#0A111C");
             Set("NavCard","#19344B","#18293D");
             Set("NavRail","#0B1F30","#131F30");
-            Set("Daily","#AE4506","#FFB467");
-            Set("DailyBg","#FFF1DF","#3B2C24");
+            Set("Daily","#805C00","#FFDA55");
+            Set("DailyBg","#FFF6CB","#3D3519");
             Set("Weekly","#6940B4","#C3A7FF");
             Set("WeeklyBg","#EFE9FF","#32294B");
             Set("Monthly","#BC213B","#FF91A3");

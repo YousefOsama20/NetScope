@@ -13,8 +13,44 @@ class Checks
         if (!condition) throw new Exception(name);
         Console.WriteLine("PASS  "+name);
     }
+    static void CheckAppHistory()
+    {
+        var drives=new[]{"C:","E:"};
+        const string first=@"\Device\HarddiskVolume4\Apps\Browser\browser.exe";
+        const string second=@"\device\harddiskvolume5\apps\browser\browser.exe";
+        const string current=@"C:\Apps\Browser\browser.exe";
+        Func<string,bool> installed=p=>current.Equals(p,StringComparison.OrdinalIgnoreCase);
+        Func<string,string> resolve=id=>WindowsUsage.MatchHistoricalPath(id,drives,installed);
+        Check(resolve(first)==current && resolve(second).Equals(current,StringComparison.OrdinalIgnoreCase),
+            "historical volume IDs resolve to a unique installation");
+        string other=first.Replace("Browser","Portable");
+        Check(resolve(other)==other && WindowsUsage.MatchHistoricalPath(first,drives,p=>true)==first,
+            "same filename or ambiguous drive is not sufficient");
+        var rows=new[]{
+            new Usage{App=current, Network="A", Down=3200000000L,Up=400000000},
+            new Usage{App=resolve(first),Network="B",Down=3000000000L},
+            new Usage{App=resolve(second),Network="A",Down=2500000000L},
+            new Usage{App="",Network="A",Down=42}};
+        var grouped=WindowsUsage.ByApp(rows);
+        var browser=grouped.Single(u=>u.App==current);
+        Check(grouped.Count==2 && browser.Total==9100000000L && grouped.Sum(u=>u.Total)==rows.Sum(u=>u.Total),
+            "combine download and upload across networks once, preserve unattributed bytes");
+        var today=new DateTime(2026,12,22);
+        var week=new AppAlerts {Enabled=true,Period="week",Bytes=5000000000L,WeekStart=6};
+        var month=new AppAlerts {Enabled=true,Period="month",Bytes=week.Bytes};
+        var aliases=new System.Collections.Generic.Dictionary<string,string>{{first,current},{second,resolve(second)}};
+        month.NewCrossings(new[]{new Usage{App=second,Down=20000000000L}},today);
+        Check(week.NewCrossings(grouped,today,aliases).Count==1 && week.NewCrossings(grouped,today,aliases).Count==0 &&
+            month.NewCrossings(grouped,today,aliases).Count==0 && month.NewCrossings(grouped,today).Count==0,
+            "new weekly crossing, no duplicate of monthly notice sent under old path");
+        Check(week.Window=="2026-12-19" && month.Window=="2026-12-01" &&
+            week.NewCrossings(grouped,new DateTime(2026,12,26),aliases).Count==1 &&
+            month.NewCrossings(grouped,new DateTime(2026,12,26),aliases).Count==0,
+            "equal week and month limits use independent calendar windows");
+    }
     static void Main()
     {
+        CheckAppHistory();
         Check(Updates.Parse("{\"tag_name\":\"v99.0.0\"}")=="v99.0.0" &&
             Updates.Parse("{\"tag_name\":\"v1.0.0\"}")=="","newer stable versions only");
         bool invalidTag=false;
@@ -182,9 +218,19 @@ class Checks
         Check(weekly.NewCrossings(hits,date.AddDays(3)).Count==0 &&
             weekly.NewCrossings(hits,date.AddDays(4)).Count==2,"weekly threshold resets Saturday");
         var native=new Snapshot();
-        windows.Populate(native,new Request {AlertPeriods=Periods.All,WeekStart=6});
+        var calendar=new WindowsUsage();
+        calendar.Populate(native,new Request {AlertPeriods=Periods.All,WeekStart=6});
         Check(native.TotalsByPeriod.Count==3 && native.TotalsByPeriod.All(p=>p.Value.All(row=>row.App!="")),
             "three native periods, only identified apps");
+        var ordered=Periods.All.OrderByDescending(p=>Periods.Start(p,native.AlertDate,6)).ToArray();
+        var cumulative=native.TotalsByPeriod[ordered[0]].Sum(u=>u.Total);
+        for(int i=1;i<ordered.Length;i++)
+        {
+            var start=Periods.Start(ordered[i],native.AlertDate,6);
+            var prior=Periods.Start(ordered[i-1],native.AlertDate,6);
+            if(start<prior) cumulative+=calendar.Read(start,prior.AddDays(-1)).Where(u=>u.App!="").Sum(u=>u.Total);
+            Check(cumulative==native.TotalsByPeriod[ordered[i]].Sum(u=>u.Total),"reuse current usage once for "+ordered[i]);
+        }
         using(var store=new Ledger(path))
         {
             foreach(string period in Periods.All)

@@ -15,6 +15,7 @@ using System.Windows.Shapes;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using Locale = NetScope.Language;
 
 namespace NetScope
@@ -28,6 +29,8 @@ namespace NetScope
         readonly List<SmoothScroll> scrolling=new List<SmoothScroll>();
         const int RollingIndex=7;
         int rollingDays=3;
+        const string Preferences=@"HKEY_CURRENT_USER\Software\NetScope";
+        bool compareRange;
         Request displayedRange;
         enum Column { App, Down, Up, Total }
         Column sorted=Column.Total;
@@ -44,7 +47,7 @@ namespace NetScope
         readonly ObservableCollection<Row> limits = new ObservableCollection<Row>();
         Snapshot latest = new Snapshot();
         AlertSettings alerts=AlertSettings.Load();
-        readonly Dictionary<string,Dictionary<string,long>> exceeded=new Dictionary<string,Dictionary<string,long>>();
+        readonly Dictionary<string,Dictionary<string,long>> periodUsage=new Dictionary<string,Dictionary<string,long>>();
         bool busy, updating, rerun, offline, closed;
         Request pending;
         string signature = "";
@@ -52,6 +55,8 @@ namespace NetScope
 
         public class Badge
         {
+            public decimal Percent { get; set; }
+            public bool Reached { get { return Percent>=100; } }
             public string Label { get; set; }
             public string Color { get; set; }
             public string Tint { get; set; }
@@ -60,10 +65,19 @@ namespace NetScope
 
         public class Row : System.ComponentModel.INotifyPropertyChanged
         {
-            public List<Badge> Badges { get; set; }
-            public bool Exceeded { get { return Badges!=null && Badges.Count>0; } }
-            public string Accent { get { return Exceeded ? Badges.Last().Color : Theme.Get("Text").ToString(); } }
-            public string Backdrop { get { return Exceeded ? Badges.Last().Tint : Theme.Get("Panel").ToString(); } }
+            public List<Badge> Badges { get; private set; }
+            public Badge Highlight { get; private set; }
+            public Row() {}
+            public Row(List<Badge> badges)
+            {
+                Badges=badges;
+                // AppBadges emits daily, weekly, monthly. The longest exceeded period wins.
+                Highlight=badges.LastOrDefault(b=>b.Percent>100);
+            }
+            // Notifications fire at the threshold. Only usage beyond it colors the row.
+            public bool Exceeded { get { return Highlight!=null; } }
+            public string Accent { get { return Exceeded ? Highlight.Color : Theme.Get("Text").ToString(); } }
+            public string Backdrop { get { return Exceeded ? Highlight.Tint : null; } }
             public string QuotaColor { get; set; }
             public string Share { get; set; }
             public double ShareFraction { get; set; }
@@ -153,6 +167,10 @@ namespace NetScope
             Get<Button>("ThemeSwitch").Click+=delegate { Theme.Toggle(); Render(); };
             scope = Get<ComboBox>("Scope");
             period = Get<ComboBox>("Period");
+            compareRange=Registry.GetValue(Preferences,"CompareViewRange",0) as int? == 1;
+            Get<RadioButton>(compareRange ? "RangeLimits" : "CalendarLimits").IsChecked=true;
+            Get<RadioButton>("RangeLimits").Checked+=delegate { SetLimitBasis(true); };
+            Get<RadioButton>("CalendarLimits").Checked+=delegate { SetLimitBasis(false); };
             Get<RadioButton>(Locale.English ? "English" : "Arabic").IsChecked=true;
             Get<RadioButton>("English").Checked+=delegate { SwitchLanguage(true); };
             Get<RadioButton>("Arabic").Checked+=delegate { SwitchLanguage(false); };
@@ -227,6 +245,14 @@ namespace NetScope
         static Visibility VisibleIf(bool value) { return value ? Visibility.Visible : Visibility.Collapsed; }
         void Text(string name,string value) { Get<TextBlock>(name).Text = value; }
 
+        void SetLimitBasis(bool useRange)
+        {
+            compareRange=useRange;
+            Registry.SetValue(Preferences,"CompareViewRange",useRange ? 1 : 0,RegistryValueKind.DWord);
+            // Only the presentation changes. Do not refresh or advance notification windows.
+            Render();
+        }
+
         void EditAlerts(bool focusDaily)
         {
             var edit=Json.Decode<AlertSettings>(Json.Encode(alerts));
@@ -242,7 +268,7 @@ namespace NetScope
                 edit.DailyTotal.LastNotified=alerts.DailyTotal.LastNotified;
             edit.Save();
             alerts=edit;
-            exceeded.Clear();
+            periodUsage.Clear();
             Render();
             Refresh();
         }
@@ -447,7 +473,7 @@ namespace NetScope
         }
         void CheckAppAlerts()
         {
-            exceeded.Clear();
+            periodUsage.Clear();
             if(latest.AlertDate==DateTime.MinValue) return;
             var daily=alerts.DailyTotal;
             bool changed=daily.Crossed(latest.AlertDate,latest.DailyBytes);
@@ -461,10 +487,12 @@ namespace NetScope
                 List<Usage> totals;
                 if(!latest.TotalsByPeriod.TryGetValue(limit.Period,out totals)) continue;
                 var hits=totals.Where(u=>u.Total>=limit.Bytes).ToList();
-                exceeded[limit.Period]=hits.ToDictionary(u=>u.App,u=>u.Total,StringComparer.OrdinalIgnoreCase);
-                var fresh=limit.NewCrossings(hits,latest.AlertDate);
+                periodUsage[limit.Period]=totals.ToDictionary(u=>u.App,u=>u.Total,StringComparer.OrdinalIgnoreCase);
+                int previousCount=limit.Notified.Count;
+                string previousWindow=limit.Window;
+                var fresh=limit.NewCrossings(hits,latest.AlertDate,latest.HistoricalPaths);
+                changed|=previousCount!=limit.Notified.Count || previousWindow!=limit.Window;
                 if(fresh.Count==0) continue;
-                changed=true;
                 string title=Locale.PeriodName(limit.Period)+" · "+Locale.T("تنبيه استهلاك","Usage alert")+" · "+Size(limit.Bytes);
                 var lines=fresh.Take(3).Select(u=>ProgramName(u.App)+"  ·  "+Size(u.Total)).ToList();
                 if(fresh.Count>3) lines.Add(Locale.T("برامج أخرى","More apps")+"  +"+(fresh.Count-3));
@@ -473,25 +501,69 @@ namespace NetScope
             if(changed) alerts.Save();
         }
 
-        List<Badge> AppBadges(string app)
+        string PeriodDates(string period,int weekStart)
+        {
+            if(latest.AlertDate==DateTime.MinValue) return "";
+            DateTime start=Periods.Start(period,latest.AlertDate,weekStart);
+            return "\u200e"+Ledger.Date(start)+(start==latest.AlertDate ? "" : " – "+Ledger.Date(latest.AlertDate));
+        }
+
+        string ViewDates()
+        {
+            var range=displayedRange;
+            if(range==null) return "";
+            if(range.Start==Ledger.Date(DateTime.MinValue)) return Locale.T("كل السجل المتاح","All history");
+            return "\u200e"+range.Start+(range.Start==range.End ? "" : " – "+range.End);
+        }
+
+        long? LimitUsage(AppAlerts limit,string app,long displayedTotal)
+        {
+            if(!limit.Enabled) return null;
+            if(compareRange) return displayedTotal;
+            Dictionary<string,long> totals;
+            long used;
+            if(!periodUsage.TryGetValue(limit.Period,out totals)) return null;
+            return totals.TryGetValue(app,out used) ? used : 0L;
+        }
+
+        static string PercentLabel(decimal percent)
+        {
+            decimal rounded=Math.Round(percent,1,MidpointRounding.AwayFromZero);
+            string value=rounded.ToString("0.#",CultureInfo.InvariantCulture);
+            if(percent>0 && rounded==0) value="<0.1";
+            if(rounded==100 && percent!=100) value=percent<100 ? "<100" : ">100";
+            return "\u200e"+value+"%";
+        }
+
+        List<Badge> AppBadges(Usage displayed)
         {
             var result=new List<Badge>();
+            string app=displayed.App;
             if(string.IsNullOrEmpty(app)) return result;
             foreach(var limit in alerts.Limits)
             {
                 var details=new List<string>();
-                Dictionary<string,long> totals;
-                long used;
-                if(exceeded.TryGetValue(limit.Period,out totals) && totals.TryGetValue(app,out used))
-                    details.Add(Label("")+"  ·  "+Size(used)+" / "+Size(limit.Bytes));
-                foreach(var r in latest.Rules)
-                    if(r.Enabled && r.Reached && r.Period==limit.Period &&
+                long? used=LimitUsage(limit,app,displayed.Total);
+                decimal percent=0;
+                if(used>0)
+                {
+                    percent=100m*used.Value/limit.Bytes;
+                    string dates=compareRange ? ViewDates() : PeriodDates(limit.Period,limit.WeekStart);
+                    details.Add(dates+"\n"+Label(compareRange ? networkId : "")+"  ·  "+Size(used.Value)+" / "+Size(limit.Bytes));
+                }
+                // A rule's actual quota is calendar-based and must not override a comparison.
+                if(!compareRange) foreach(var r in latest.Rules)
+                    if(r.Enabled && r.Quota>0 && r.Used>0 && r.Period==limit.Period &&
                         string.Equals(r.App,app,StringComparison.OrdinalIgnoreCase) &&
                         (networkId=="" || r.Network=="" || r.Network==networkId))
-                        details.Add(Label(r.Network)+"  ·  "+Size(r.Used)+" / "+Size(r.Quota));
-                if(details.Count>0)
-                    result.Add(new Badge { Label=Locale.PeriodName(limit.Period),Color=Locale.PeriodColor(limit.Period),
-                        Tint=Locale.PeriodTint(limit.Period), Detail=string.Join("\n",details) });
+                    {
+                        percent=Math.Max(percent,100m*r.Used/r.Quota);
+                        details.Add(PeriodDates(r.Period,r.WeekStart)+"\n"+Label(r.Network)+"  ·  "+Size(r.Used)+" / "+Size(r.Quota));
+                    }
+                if(percent<=0) continue;
+                string label=Locale.PeriodName(limit.Period)+" "+PercentLabel(percent);
+                result.Add(new Badge { Label=label,Percent=percent,Color=Locale.PeriodColor(limit.Period),
+                    Tint=Locale.PeriodTint(limit.Period), Detail=string.Join("\n",details) });
             }
             return result;
         }
@@ -600,6 +672,10 @@ namespace NetScope
             Show("NetworkView",history);
             Show("RuleView",!usage && !history);
             Show("Scope",usage);
+            Show("LimitBasis",usage);
+            Show("ComparisonHint",usage && compareRange);
+            Get<TextBlock>("ComparisonHint").SetResourceReference(TextBlock.TextProperty,
+                alerts.Limits.Any(a=>a.Enabled) ? "ComparisonHintText" : "EnableLimitsHint");
             Show("Filters",usage || history);
             Get<Button>("NewRule").IsEnabled = !offline;
             Text("Heading",usage ? Locale.T("استهلاك الإنترنت", "Data usage") : history ? Locale.T("سجل الشبكات", "Network history") : Locale.T("الحدود والحصص", "Limits and quotas"));
@@ -627,8 +703,7 @@ namespace NetScope
             Text("Down",Size(rows.Sum(u=>u.Down)));
             Text("Up",Size(rows.Sum(u=>u.Up)));
             Show("SearchPrompt",search.Text.Length==0);
-            var programs=rows.GroupBy(u=>u.App,StringComparer.OrdinalIgnoreCase)
-                .Select(group=>new Usage { App=group.Key,Down=group.Sum(u=>u.Down),Up=group.Sum(u=>u.Up) })
+            var programs=WindowsUsage.ByApp(rows)
                 .Where(u=>ProgramName(u.App).IndexOf(search.Text.Trim(),StringComparison.OrdinalIgnoreCase)>=0);
             IOrderedEnumerable<Usage> ordered;
             if(sorted==Column.App)
@@ -661,7 +736,7 @@ namespace NetScope
             double share=total==0 ? 0 : u.Total/(double)total;
             string shareLabel=share>0 && share<.001 ? "<0.1%" : (share*100).ToString("0.#",CultureInfo.InvariantCulture)+"%";
             int color=(title.GetHashCode() & int.MaxValue)%tints.Length;
-            return new Row { Title=title, IconTint=tints[color],IconInk=inks[color], Badges=AppBadges(u.App), Share=shareLabel, ShareFraction=share,
+            return new Row(AppBadges(u)) { Title=title, IconTint=tints[color],IconInk=inks[color], Share=shareLabel, ShareFraction=share,
                 Initial=title.Length>0 ? title.Substring(0,1).ToUpperInvariant() : "?",
                 File=u.App, Down=Size(u.Down), Up=Size(u.Up), Total=Size(u.Total),
                 Action=rule==null ? Locale.T("حد جديد", "New limit") : Locale.T("تعديل الحد", "Edit limit"),Rule=rule,Id=networkId,
@@ -733,11 +808,10 @@ namespace NetScope
                 panel.Children.Add(new Border {Height=6,CornerRadius=new CornerRadius(3),Background=Theme.Get("Track"),
                     Child=new Border { CornerRadius=new CornerRadius(3),Background=Brush(color),RenderTransform=new ScaleTransform(Math.Min(1,fraction),1) }});
             };
-            var entries=latest.Rows.Where(u=>string.Equals(u.App,row.File,StringComparison.OrdinalIgnoreCase)).ToList();
+            var entries=(compareRange ? Rows() : latest.Rows).Where(u=>string.Equals(u.App,row.File,StringComparison.OrdinalIgnoreCase)).ToList();
             long total=entries.Sum(u=>u.Total);
-            heading(Locale.T("كل الشبكات","All networks")+"  ·  \u200E"+Size(total));
-            var range=displayedRange ?? new Request();
-            panel.Children.Add(new TextBlock { Text=range.Start==Ledger.Date(DateTime.MinValue) ? Locale.T("كل السجل المتاح","All history") : range.Start+"   —   "+range.End, Foreground=Theme.Get("Muted") });
+            heading(Label(compareRange ? networkId : "")+"  ·  \u200E"+Size(total));
+            panel.Children.Add(new TextBlock { Text=ViewDates(), Foreground=Theme.Get("Muted") });
             foreach(var g in entries.GroupBy(u=>u.Network).OrderByDescending(g=>g.Sum(u=>u.Total)))
             {
                 var sum=g.Sum(u=>u.Total);
@@ -746,13 +820,15 @@ namespace NetScope
             }
             if(!string.IsNullOrEmpty(row.File) && alerts.Limits.Any(a=>a.Enabled))
             {
-                heading(Locale.T("تنبيهات البرنامج على كل الشبكات","App alerts across all networks"));
+                heading(compareRange ? Locale.T("مقارنة فترة العرض بالحدود","View range vs. app limits") :
+                    Locale.T("تنبيهات البرنامج على كل الشبكات","App alerts across all networks"));
                 foreach(var limit in alerts.Limits.Where(a=>a.Enabled))
                 {
-                    List<Usage> totals;
-                    if(!latest.TotalsByPeriod.TryGetValue(limit.Period,out totals)) continue;
-                    long used=totals.Where(u=>string.Equals(u.App,row.File,StringComparison.OrdinalIgnoreCase)).Sum(u=>u.Total);
-                    meter(Locale.PeriodName(limit.Period),Size(used)+" / "+Size(limit.Bytes),used/(double)limit.Bytes,Locale.PeriodColor(limit.Period));
+                    long? used=LimitUsage(limit,row.File,total);
+                    if(!used.HasValue) continue;
+                    string context=compareRange ? PercentLabel(100m*used.Value/limit.Bytes) : PeriodDates(limit.Period,limit.WeekStart);
+                    meter(Locale.PeriodName(limit.Period)+"  ·  "+context,
+                        Size(used.Value)+" / "+Size(limit.Bytes),used.Value/(double)limit.Bytes,Locale.PeriodColor(limit.Period));
                 }
             }
             var close=new Button {Content=Locale.T("إغلاق","Close"),Style=(Style)root.FindResource("Primary"),IsCancel=true,Margin=new Thickness(0,24,0,0),HorizontalAlignment=HorizontalAlignment.Right};
