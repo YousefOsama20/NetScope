@@ -359,8 +359,8 @@
   <Border Name="Sidebar" Background="{DynamicResource NavBgBrush}">
     <DockPanel>
       <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" FlowDirection="LeftToRight" HorizontalAlignment="Center" Margin="0,17,0,15">
-        <Border Background="#5ADBC4" CornerRadius="10" Width="35" Height="35">
-          <Path Data="M 1,13 L 6,13 10,3 15,21 19,11 23,11" Stroke="#11273B" StrokeLineJoin="Round" StrokeThickness="2.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <Border Background="#5ADBC4" CornerRadius="8" Width="35" Height="35">
+          <Viewbox><Canvas Width="64" Height="64"><Path Data="M10,34 L20,34 27,16 37,48 44,30 54,30" Stroke="#11273B" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="5"/></Canvas></Viewbox>
         </Border>
         <TextBlock Text="NetScope" FontSize="20" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" Margin="9,0,0,0"/>
       </StackPanel>

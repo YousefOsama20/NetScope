@@ -10,7 +10,7 @@
   <a href="https://github.com/YousefOsama20/NetScope/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/YousefOsama20/NetScope?color=0c9186"></a>
 </p>
 
-<p align="center"><img src="docs/netscope.png" width="100%" alt="NetScope — a turquoise network pulse forming the letter N"></p>
+<p align="center"><img src="docs/netscope.png" width="100%" alt="NetScope — turquoise pulse logo"></p>
 
 <p align="center">
   <a href="https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope-Setup.exe"><strong>Download installer</strong></a> ·
