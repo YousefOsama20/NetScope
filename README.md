@@ -1,11 +1,23 @@
-# NetScope
+<h1 align="center">NetScope</h1>
 
-**Windows data usage by app and network, with configurable alerts and limits.**
-Windows 10/11 x64 · .NET Framework 4.8 · English and العربية
+<p align="center"><strong>Track Windows data usage by app and network, get usage alerts, and set bandwidth limits.</strong></p>
 
-[**Download installer**](https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope-Setup.exe) · [Run without installing](https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope.exe) · [Releases and checksums](https://github.com/YousefOsama20/NetScope/releases) · [الدليل بالعربية](docs/README.ar.md)
+<p align="center">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-0c9186"></a>
+  <img alt="Windows 10 and 11 x64" src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-1672bd">
+  <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET%20Framework-4.8-6851bb">
+  <img alt="C# and WPF" src="https://img.shields.io/badge/C%23-WPF-09857b">
+  <a href="https://github.com/YousefOsama20/NetScope/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/YousefOsama20/NetScope?color=0c9186"></a>
+</p>
 
-![NetScope dashboard with sample apps and quota badges](docs/dashboard.png)
+<p align="center"><img src="docs/netscope.png" width="100%" alt="NetScope — a turquoise network pulse forming the letter N"></p>
+
+<p align="center">
+  <a href="https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope-Setup.exe"><strong>Download installer</strong></a> ·
+  <a href="https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope.exe">Run without installing</a> ·
+  <a href="https://github.com/YousefOsama20/NetScope/releases">Releases and checksums</a> ·
+  <a href="docs/README.ar.md">الدليل بالعربية</a>
+</p>
 
 ## Choose a download
 
@@ -31,6 +43,8 @@ The NetScope executables are unsigned. Compare the SHA-256 hash of your download
 Choose **Calendar limits** for usage across all networks since the start of each period. Choose **View range** to compare the total in each row against all enabled app alert thresholds. For example, with **Last N days** set to 7, an app that used 3 GB on the selected network shows 300% of a 1 GB daily limit, 60% of a 5 GB weekly limit and 30% of a 10 GB monthly limit.
 
 NetScope remembers the comparison mode. Alerts, blocking and the device daily total keep their original schedules. Rows change color only above 100%. Monthly (red) takes priority over weekly (purple), then daily (yellow).
+
+![NetScope dashboard with sample apps and quota badges](docs/dashboard.png)
 
 ## What the numbers mean
 

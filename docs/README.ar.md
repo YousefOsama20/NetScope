@@ -1,4 +1,8 @@
-# دليل NetScope
+<h1 align="center">دليل NetScope</h1>
+
+<p align="center">تابع استهلاك الإنترنت لكل برنامج وشبكة، واضبط التنبيهات وحدود السرعة على ويندوز.</p>
+
+<p align="center"><img src="netscope.png" width="100%" alt="NetScope"></p>
 
 [English](../README.md) · [تحميل المثبّت](https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope-Setup.exe) · [تشغيل مباشر](https://github.com/YousefOsama20/NetScope/releases/latest/download/NetScope.exe)
 
